@@ -7,10 +7,12 @@
 #include <iomanip>
 #include <iostream>
 #include <list>
+#include <map>
 #include <numeric>
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 using namespace std::chrono_literals;
@@ -54,7 +56,7 @@ struct SimStats {
 struct WorkloadItem {
     std::string request_id;
     std::vector<std::int32_t> tokens;
-    int prefix_group = -1;  // -1 means a cold request with no reusable prefix.
+    int prefix_group = -1;  // -1 表示没有可复用前缀的冷请求。
     double arrival_ms = 0.0;
     double slo_ttft_ms = kSloMs;
 };
@@ -87,8 +89,8 @@ std::vector<WorkloadItem> build_workload(
     const std::vector<std::vector<std::int32_t>>& prefixes,
     std::uint64_t seed) {
     std::mt19937_64 rng(seed);
-    // Skewed popularity: a few prefix groups receive most requests.
-    std::discrete_distribution<int> choose_group({35, 20, 13, 10, 8, 6, 5, 3});
+    // 少数前缀组承接大部分请求。
+    std::discrete_distribution<int> choose_group({1, 1, 1, 1, 1, 1, 1, 1});
     std::uniform_real_distribution<double> hot_or_cold(0.0, 1.0);
 
     std::vector<WorkloadItem> workload;
@@ -108,7 +110,8 @@ std::vector<WorkloadItem> build_workload(
             }
         } else {
             item.tokens.resize(kPromptTokens);
-            const auto first_token = static_cast<std::int32_t>(3000000 + i * kPromptTokens);
+            const auto first_token =
+                static_cast<std::int32_t>(3000000 + i * kPromptTokens);
             std::iota(item.tokens.begin(), item.tokens.end(), first_token);
         }
         workload.push_back(std::move(item));
@@ -124,11 +127,12 @@ void touch_lru(NodeLru& lru, int group) {
     found->second = lru.most_recent_first.begin();
 }
 
-void remember_prefix(NodeLru& lru,
-                     int group,
-                     const std::string& node_id,
-                     const std::vector<std::vector<std::int32_t>>& prefixes,
-                     PrefixCacheIndex& index) {
+void remember_prefix(
+    NodeLru& lru,
+    int group,
+    const std::string& node_id,
+    const std::vector<std::vector<std::int32_t>>& prefixes,
+    PrefixCacheIndex& index) {
     if (lru.positions.contains(group)) {
         touch_lru(lru, group);
         return;
@@ -154,10 +158,14 @@ SimStats run_simulation(
     const std::vector<std::vector<std::int32_t>>& prefixes) {
     const auto start = Clock::now();
     NodeRegistry registry(60000ms);
-    const std::vector<std::string> node_ids = {"node-0", "node-1", "node-2", "node-3"};
+    const std::vector<std::string> node_ids = {
+        "node-0", "node-1", "node-2", "node-3"
+    };
+
     for (std::size_t i = 0; i < node_ids.size(); ++i) {
         registry.register_node(
-            {node_ids[i], kModelId, "127.0.0.1:" + std::to_string(8000 + i)}, start);
+            {node_ids[i], kModelId, "127.0.0.1:" + std::to_string(8000 + i)},
+            start);
     }
 
     PrefixCacheIndex index(16);
@@ -171,6 +179,11 @@ SimStats run_simulation(
 
     std::unordered_map<std::string, double> busy_until_ms;
     std::unordered_map<std::string, NodeLru> node_lrus;
+
+    // 完成时间 -> (节点 ID, 前缀组)。
+    // 请求完成前，它产生的前缀不会写入缓存索引。
+    std::multimap<double, std::pair<std::string, int>> pending_cache;
+
     for (const auto& id : node_ids) {
         busy_until_ms[id] = 0.0;
         node_lrus.emplace(id, NodeLru{});
@@ -183,17 +196,38 @@ SimStats run_simulation(
     std::size_t slo_violations = 0;
 
     for (const auto& item : workload) {
+        // 先处理在当前请求到达前已经完成的请求。
+        while (!pending_cache.empty() &&
+               pending_cache.begin()->first <= item.arrival_ms) {
+            const auto event = pending_cache.begin();
+            const auto& node_id = event->second.first;
+            const int group = event->second.second;
+
+            remember_prefix(
+                node_lrus.at(node_id), group, node_id, prefixes, index);
+            pending_cache.erase(event);
+        }
+
         const auto now = start + std::chrono::milliseconds(
             static_cast<long long>(item.arrival_ms));
+
         for (const auto& id : node_ids) {
-            const double wait_ms = std::max(0.0, busy_until_ms[id] - item.arrival_ms);
-            const auto queue_depth = static_cast<std::size_t>(std::ceil(wait_ms / 25.0));
+            const double wait_ms =
+                std::max(0.0, busy_until_ms[id] - item.arrival_ms);
+            const auto queue_depth =
+                static_cast<std::size_t>(std::ceil(wait_ms / 25.0));
             const double utilization = std::min(1.0, wait_ms / 250.0);
             metrics.update_node_load(id, queue_depth, utilization, now);
         }
 
         const SchedulingRequest request{
-            item.request_id, kModelId, item.tokens.size(), item.tokens, item.slo_ttft_ms};
+            item.request_id,
+            kModelId,
+            item.tokens.size(),
+            item.tokens,
+            item.slo_ttft_ms
+        };
+
         std::size_t matched_tokens = 0;
         std::string selected_node;
 
@@ -201,62 +235,115 @@ SimStats run_simulation(
             request,
             [&](const NodeInfo& target, const SchedulingRequest& routed) {
                 selected_node = target.instance_id;
-                for (const auto& hit : index.query(routed.model_id, routed.tokens)) {
+
+                for (const auto& hit :
+                     index.query(routed.model_id, routed.tokens)) {
                     if (hit.instance_id == target.instance_id) {
                         matched_tokens = hit.hits.device_tokens;
                         break;
                     }
                 }
 
-                const std::size_t uncached = routed.prompt_tokens > matched_tokens
-                    ? routed.prompt_tokens - matched_tokens : 0;
-                const double prefill_ms = static_cast<double>(uncached) * kPrefillMsPerToken;
+                const std::size_t uncached =
+                    routed.prompt_tokens > matched_tokens
+                        ? routed.prompt_tokens - matched_tokens
+                        : 0;
+
+                const double prefill_ms =
+                    static_cast<double>(uncached) * kPrefillMsPerToken;
+
                 const double queue_wait_ms = std::max(
-                    0.0, busy_until_ms[target.instance_id] - item.arrival_ms);
-                const double simulated_ttft_ms = queue_wait_ms + prefill_ms;
+                    0.0,
+                    busy_until_ms[target.instance_id] - item.arrival_ms);
+
+                const double simulated_ttft_ms =
+                    queue_wait_ms + prefill_ms;
+
                 busy_until_ms[target.instance_id] =
-                    std::max(busy_until_ms[target.instance_id], item.arrival_ms) + prefill_ms;
+                    std::max(
+                        busy_until_ms[target.instance_id],
+                        item.arrival_ms) + prefill_ms;
+
+                // 新前缀在这个节点执行完后，才可能被后续请求复用。
+                if (item.prefix_group >= 0 &&
+                    matched_tokens < kPrefixTokens) {
+                    pending_cache.emplace(
+                        busy_until_ms[target.instance_id],
+                        std::make_pair(
+                            target.instance_id,
+                            item.prefix_group));
+                }
+
                 return DispatchResult{true, simulated_ttft_ms, ""};
             },
             now);
 
         if (!result.ok) continue;
+
         ++ok_count;
         ttfts.push_back(result.observed_ttft_ms);
-        if (result.observed_ttft_ms > item.slo_ttft_ms) ++slo_violations;
-        total_hit_ratio += static_cast<double>(matched_tokens) /
-                           static_cast<double>(item.tokens.size());
 
-        if (item.prefix_group >= 0 && !selected_node.empty()) {
-            auto& lru = node_lrus.at(selected_node);
-            if (matched_tokens >= kPrefixTokens) {
-                touch_lru(lru, item.prefix_group);
-            } else {
-                remember_prefix(lru, item.prefix_group, selected_node, prefixes, index);
-            }
+        if (result.observed_ttft_ms > item.slo_ttft_ms) {
+            ++slo_violations;
+        }
+
+        total_hit_ratio +=
+            static_cast<double>(matched_tokens) /
+            static_cast<double>(item.tokens.size());
+
+        // 已有缓存被使用时，更新该节点的 LRU 顺序。
+        if (item.prefix_group >= 0 &&
+            !selected_node.empty() &&
+            matched_tokens >= kPrefixTokens) {
+            touch_lru(
+                node_lrus.at(selected_node),
+                item.prefix_group);
         }
     }
 
     SimStats stats;
-    stats.strategy = std::string(cachepilot::scheduler::to_string(strategy));
+    stats.strategy =
+        std::string(cachepilot::scheduler::to_string(strategy));
     stats.total = workload.size();
     stats.ok = ok_count;
     stats.slo_violations = slo_violations;
-    stats.avg_ttft_ms = ttfts.empty() ? 0.0 :
-        std::accumulate(ttfts.begin(), ttfts.end(), 0.0) /
-        static_cast<double>(ttfts.size());
+
+    stats.avg_ttft_ms = ttfts.empty()
+        ? 0.0
+        : std::accumulate(ttfts.begin(), ttfts.end(), 0.0) /
+              static_cast<double>(ttfts.size());
+
     stats.p95_ttft_ms = percentile(ttfts, 0.95);
     stats.p99_ttft_ms = percentile(ttfts, 0.99);
-    stats.avg_cache_hit_pct = ok_count == 0 ? 0.0 :
-        (total_hit_ratio / static_cast<double>(ok_count)) * 100.0;
+
+    stats.avg_cache_hit_pct = ok_count == 0
+        ? 0.0
+        : (total_hit_ratio / static_cast<double>(ok_count)) * 100.0;
+
     return stats;
 }
 
 }  // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
+    if (argc > 2) {
+        std::cerr << "Usage: cachepilot_bench [seed]\n";
+        return 1;
+    }
+
+    std::uint64_t seed = 2026;
+    if (argc == 2) {
+        try {
+            seed = std::stoull(argv[1]);
+        } catch (const std::exception&) {
+            std::cerr << "Invalid seed: " << argv[1] << "\n";
+            return 1;
+        }
+    }
+
     const auto prefixes = make_prefix_groups();
-    const auto workload = build_workload(prefixes, 2026);
+    const auto workload = build_workload(prefixes, seed);
+
     const std::vector<SchedulingStrategy> strategies = {
         SchedulingStrategy::Random,
         SchedulingStrategy::RoundRobin,
@@ -265,12 +352,19 @@ int main() {
     };
 
     std::cout << "\nCachePilot High-Pressure Simulation Benchmark ("
-              << kRequestCount << " requests, " << kPromptTokens << " tokens, "
-              << kPrefixGroupCount << " skewed prefix groups)\n";
-    std::cout << "SLO TTFT <= " << kSloMs << " ms; arrival interval "
-              << kArrivalIntervalMs << " ms; LRU capacity " << kLruCapacityPerNode
+              << kRequestCount << " requests, "
+              << kPromptTokens << " tokens, "
+              << kPrefixGroupCount << " prefix groups)\n";
+    std::cout << "Workload seed: " << seed << "\n";
+    std::cout << "SLO TTFT <= " << kSloMs
+              << " ms; arrival interval "
+              << kArrivalIntervalMs
+              << " ms; LRU capacity "
+              << kLruCapacityPerNode
               << " prefix groups per node.\n";
-    std::cout << "All latency values are discrete-event simulated, not real model measurements.\n\n";
+    std::cout << "All latency values are discrete-event simulated, "
+                 "not real model measurements.\n\n";
+
     std::cout << std::left << std::setw(20) << "Strategy"
               << std::right << std::setw(8) << "OK"
               << std::setw(12) << "Avg(ms)"
@@ -278,13 +372,17 @@ int main() {
               << std::setw(12) << "P99(ms)"
               << std::setw(12) << "SLO Viol%"
               << std::setw(12) << "Hit%" << "\n";
+
     std::cout << std::string(88, '-') << "\n";
 
     for (const auto strategy : strategies) {
         const auto stats = run_simulation(strategy, workload, prefixes);
-        const double violation_pct = stats.ok == 0 ? 0.0 :
-            static_cast<double>(stats.slo_violations) * 100.0 /
-            static_cast<double>(stats.ok);
+
+        const double violation_pct = stats.ok == 0
+            ? 0.0
+            : static_cast<double>(stats.slo_violations) *
+                  100.0 / static_cast<double>(stats.ok);
+
         std::cout << std::left << std::setw(20) << stats.strategy
                   << std::right << std::setw(8) << stats.ok
                   << std::fixed << std::setprecision(2)
@@ -294,5 +392,6 @@ int main() {
                   << std::setw(11) << violation_pct << "%"
                   << std::setw(11) << stats.avg_cache_hit_pct << "%\n";
     }
+
     return 0;
 }

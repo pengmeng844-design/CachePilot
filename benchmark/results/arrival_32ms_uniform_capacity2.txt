@@ -1,0 +1,60 @@
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2026
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1494.10     3513.60     3779.84      93.80%      13.83%
+round_robin              500      849.39     1597.44     1991.68      98.60%      15.05%
+least_loaded             500      719.35     1420.80     1514.24      98.80%      15.05%
+cache_slo_adaptive       500       94.31      163.84      199.68       2.80%      51.98%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2027
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1210.90     3228.16     3618.56      90.00%      18.38%
+round_robin              500      876.05     1704.96     1848.32      97.40%      15.40%
+least_loaded             500      694.40     1013.76     1053.44      99.20%      17.85%
+cache_slo_adaptive       500       95.35      167.68      199.68       4.20%      53.02%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2028
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1291.75     3088.64     3435.52      92.40%      14.70%
+round_robin              500      640.94     1454.08     1597.44      90.60%      17.15%
+least_loaded             500      909.71     1635.84     1730.56      98.20%      14.00%
+cache_slo_adaptive       500       89.55      163.84      199.68       1.80%      54.07%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2029
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1063.32     3028.48     3320.32      89.60%      19.78%
+round_robin              500      762.37     1454.08     1633.28      97.00%      16.62%
+least_loaded             500      801.26     1283.84     1350.40      98.20%      15.93%
+cache_slo_adaptive       500       93.20      171.52      211.20       5.00%      52.68%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2030
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1175.09     2717.44     2928.64      93.00%      15.05%
+round_robin              500      702.87     1418.24     1812.48      94.40%      16.62%
+least_loaded             500      731.71     1272.32     1344.00      98.60%      16.28%
+cache_slo_adaptive       500       98.05      199.68      271.36       7.00%      51.80%
