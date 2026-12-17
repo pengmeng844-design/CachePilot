@@ -115,3 +115,12 @@ target_link_libraries(cachepilot_http PRIVATE
     PkgConfig::HTTPLIB
     nlohmann_json::nlohmann_json
 )
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+add_test(
+    NAME http_gateway_smoke
+    COMMAND
+        ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/http_gateway_smoke.py
+        $<TARGET_FILE:cachepilot_http>
+)
