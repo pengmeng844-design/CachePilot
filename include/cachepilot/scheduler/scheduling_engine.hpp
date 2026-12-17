@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cachepilot/metrics/metrics_collector.hpp"
-#include "cachepilot/prefix/prefix_cache_index.hpp"
+#include "cachepilot/prefix/cache_query.hpp"
 #include "cachepilot/registry/node_registry.hpp"
 
 #include <chrono>
@@ -87,6 +87,13 @@ public:
         const SchedulingRequest& request,
         const std::vector<registry::NodeInfo>& candidates,
         const prefix::PrefixCacheIndex& prefix_index,
+        const metrics::MetricsCollector& metrics,
+        metrics::TimePoint now = metrics::Clock::now());
+
+    SchedulingDecision select(
+        const SchedulingRequest& request,
+        const std::vector<registry::NodeInfo>& candidates,
+        const prefix::CacheQuery& cache_query,
         const metrics::MetricsCollector& metrics,
         metrics::TimePoint now = metrics::Clock::now());
 

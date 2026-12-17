@@ -1,4 +1,5 @@
 #include "cachepilot/scheduler/scheduling_engine.hpp"
+#include "cachepilot/prefix/local_cache_query.hpp"
 
 #include <algorithm>
 #include <unordered_map>
@@ -113,6 +114,16 @@ SchedulingDecision SchedulingEngine::select(
     const prefix::PrefixCacheIndex& prefix_index,
     const metrics::MetricsCollector& metrics,
     metrics::TimePoint now) {
+    const prefix::LocalCacheQuery cache_query(prefix_index);
+    return select(request, candidates, cache_query, metrics, now);
+}
+
+SchedulingDecision SchedulingEngine::select(
+    const SchedulingRequest& request,
+    const std::vector<registry::NodeInfo>& candidates,
+    const prefix::CacheQuery& cache_query,
+    const metrics::MetricsCollector& metrics,
+    metrics::TimePoint now) {
     const auto start = metrics::Clock::now();
 
     SchedulingStrategy active_strategy;
@@ -195,8 +206,14 @@ SchedulingDecision SchedulingEngine::select(
 
     std::unordered_map<std::string, prefix::TierHitCounts> hit_map;
     if (!request.tokens.empty()) {
-        for (const auto& hit : prefix_index.query(request.model_id, request.tokens)) {
-            hit_map.emplace(hit.instance_id, hit.hits);
+        const auto query_result = cache_query.query(request.model_id, request.tokens);
+        if (query_result.success) {
+            for (const auto& hit : query_result.hits) {
+                hit_map.emplace(hit.instance_id, hit.hits);
+            }
+        } else {
+            decision.fallback_used = true;
+            decision.fallback_reason = "cache_query_failed";
         }
     }
 
