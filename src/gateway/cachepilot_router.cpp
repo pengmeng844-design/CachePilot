@@ -58,7 +58,10 @@ RouteResult CachePilotRouter::handle_request(const scheduler::SchedulingRequest&
             break;
         }
 
-        auto decision = scheduler_.select(request, remaining, active_index, metrics_, now);
+        auto decision = config_.cache_index_available && config_.cache_query
+            ? scheduler_.select(request, remaining, *config_.cache_query,
+                                metrics_, now)
+            : scheduler_.select(request, remaining, active_index, metrics_, now);
         result.decision_trace.push_back(decision);
         if (!decision.success) {
             break;

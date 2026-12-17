@@ -1,16 +1,20 @@
+#include "cachepilot/conductor/conductor_cache_query.hpp"
 #include "cachepilot/gateway/cachepilot_router.hpp"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <mutex>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using nlohmann::json;
@@ -120,8 +124,35 @@ int main() {
     config.strategy = scheduler::SchedulingStrategy::CacheSloAdaptive;
     scheduler::SchedulingEngine scheduler(config);
 
+    cachepilot::conductor::ConductorConfig conductor_config{
+        "127.0.0.1", 13333, 16};
+    const char* use_conductor = std::getenv("CACHEPILOT_USE_CONDUCTOR");
+    const bool conductor_enabled =
+        use_conductor && std::string_view(use_conductor) == "1";
+
+    if (conductor_enabled) {
+        if (const char* setting = std::getenv("CACHEPILOT_CONDUCTOR_BLOCK_SIZE")) {
+            const std::string_view value(setting);
+            std::int64_t size = 0;
+            const auto end = value.data() + value.size();
+            const auto parsed = std::from_chars(value.data(), end, size);
+            if (parsed.ec != std::errc{} || parsed.ptr != end || size <= 0) {
+                std::cerr << "CACHEPILOT_CONDUCTOR_BLOCK_SIZE must be a positive integer\n";
+                return 1;
+            }
+            conductor_config.block_size = static_cast<std::size_t>(size);
+        }
+    }
+
+    const cachepilot::conductor::ConductorCacheQuery conductor_query(
+        conductor_config);
+    gateway::RouterConfig router_config;
+    if (conductor_enabled) {
+        router_config.cache_query = &conductor_query;
+    }
+
     gateway::CachePilotRouter router(
-        registry, index, metrics, scheduler);
+        registry, index, metrics, scheduler, router_config);
 
     // 保护当前路由器实例，避免多个 HTTP 请求同时修改其状态。
     std::mutex router_mutex;

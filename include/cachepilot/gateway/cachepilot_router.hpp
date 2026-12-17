@@ -24,6 +24,7 @@ using DispatchFn = std::function<DispatchResult(const registry::NodeInfo&,
 struct RouterConfig {
     std::size_t max_retries = 2;
     bool mark_failed_node_unhealthy = true;
+    const prefix::CacheQuery* cache_query = nullptr;
     bool cache_index_available = true;
 };
 
