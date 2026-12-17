@@ -105,3 +105,13 @@ gtest_discover_tests(cachepilot_router_test)
 add_executable(cachepilot_bench src/main.cpp)
 target_link_libraries(cachepilot_bench PRIVATE cachepilot_gateway)
 add_test(NAME pending_cache_timing COMMAND cachepilot_bench --self-test)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HTTPLIB REQUIRED IMPORTED_TARGET cpp-httplib)
+find_package(nlohmann_json REQUIRED)
+
+add_executable(cachepilot_http src/http_gateway.cpp)
+target_link_libraries(cachepilot_http PRIVATE
+    cachepilot_gateway
+    PkgConfig::HTTPLIB
+    nlohmann_json::nlohmann_json
+)
