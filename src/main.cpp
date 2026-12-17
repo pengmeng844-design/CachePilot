@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <list>
@@ -56,7 +57,7 @@ struct SimStats {
 struct WorkloadItem {
     std::string request_id;
     std::vector<std::int32_t> tokens;
-    int prefix_group = -1;  // -1 表示没有可复用前缀的冷请求。
+    int prefix_group = -1;
     double arrival_ms = 0.0;
     double slo_ttft_ms = kSloMs;
 };
@@ -65,6 +66,22 @@ struct NodeLru {
     std::list<int> most_recent_first;
     std::unordered_map<int, std::list<int>::iterator> positions;
 };
+
+using PendingCache =
+    std::multimap<double, std::pair<std::string, int>>;
+
+template <typename Callback>
+void release_completed_cache(
+    PendingCache& pending_cache,
+    double now_ms,
+    Callback on_ready) {
+    while (!pending_cache.empty() &&
+           pending_cache.begin()->first <= now_ms) {
+        const auto event = pending_cache.begin()->second;
+        pending_cache.erase(pending_cache.begin());
+        on_ready(event.first, event.second);
+    }
+}
 
 double percentile(std::vector<double> values, double q) {
     if (values.empty()) return 0.0;
@@ -79,7 +96,8 @@ std::vector<std::vector<std::int32_t>> make_prefix_groups() {
     for (std::size_t group = 0; group < kPrefixGroupCount; ++group) {
         auto& prefix = groups[group];
         prefix.resize(kPrefixTokens);
-        const auto first_token = static_cast<std::int32_t>(1000 + group * 10000);
+        const auto first_token =
+            static_cast<std::int32_t>(1000 + group * 10000);
         std::iota(prefix.begin(), prefix.end(), first_token);
     }
     return groups;
@@ -89,12 +107,15 @@ std::vector<WorkloadItem> build_workload(
     const std::vector<std::vector<std::int32_t>>& prefixes,
     std::uint64_t seed) {
     std::mt19937_64 rng(seed);
-    // 少数前缀组承接大部分请求。
-    std::discrete_distribution<int> choose_group({1, 1, 1, 1, 1, 1, 1, 1});
+
+    // 当前实验使用 8 组等概率前缀。
+    std::discrete_distribution<int> choose_group(
+        {1, 1, 1, 1, 1, 1, 1, 1});
     std::uniform_real_distribution<double> hot_or_cold(0.0, 1.0);
 
     std::vector<WorkloadItem> workload;
     workload.reserve(kRequestCount);
+
     for (std::size_t i = 0; i < kRequestCount; ++i) {
         WorkloadItem item;
         item.request_id = "req-" + std::to_string(i);
@@ -102,8 +123,10 @@ std::vector<WorkloadItem> build_workload(
 
         if (hot_or_cold(rng) < 0.80) {
             item.prefix_group = choose_group(rng);
-            item.tokens = prefixes[static_cast<std::size_t>(item.prefix_group)];
+            item.tokens =
+                prefixes[static_cast<std::size_t>(item.prefix_group)];
             item.tokens.reserve(kPromptTokens);
+
             for (std::size_t k = 0; k < kTailTokens; ++k) {
                 item.tokens.push_back(static_cast<std::int32_t>(
                     2000000 + i * kTailTokens + k));
@@ -112,18 +135,26 @@ std::vector<WorkloadItem> build_workload(
             item.tokens.resize(kPromptTokens);
             const auto first_token =
                 static_cast<std::int32_t>(3000000 + i * kPromptTokens);
-            std::iota(item.tokens.begin(), item.tokens.end(), first_token);
+            std::iota(
+                item.tokens.begin(),
+                item.tokens.end(),
+                first_token);
         }
+
         workload.push_back(std::move(item));
     }
+
     return workload;
 }
 
 void touch_lru(NodeLru& lru, int group) {
     const auto found = lru.positions.find(group);
     if (found == lru.positions.end()) return;
-    lru.most_recent_first.splice(lru.most_recent_first.begin(),
-                                 lru.most_recent_first, found->second);
+
+    lru.most_recent_first.splice(
+        lru.most_recent_first.begin(),
+        lru.most_recent_first,
+        found->second);
     found->second = lru.most_recent_first.begin();
 }
 
@@ -140,16 +171,55 @@ void remember_prefix(
 
     if (lru.most_recent_first.size() >= kLruCapacityPerNode) {
         const int evicted_group = lru.most_recent_first.back();
-        index.evict(kModelId, node_id, CacheTier::Device,
-                    prefixes[static_cast<std::size_t>(evicted_group)]);
+        index.evict(
+            kModelId,
+            node_id,
+            CacheTier::Device,
+            prefixes[static_cast<std::size_t>(evicted_group)]);
         lru.positions.erase(evicted_group);
         lru.most_recent_first.pop_back();
     }
 
-    index.insert(kModelId, node_id, CacheTier::Device,
-                 prefixes[static_cast<std::size_t>(group)]);
+    index.insert(
+        kModelId,
+        node_id,
+        CacheTier::Device,
+        prefixes[static_cast<std::size_t>(group)]);
     lru.most_recent_first.push_front(group);
     lru.positions[group] = lru.most_recent_first.begin();
+}
+
+// 使用与正式模拟相同的事件处理函数，检查缓存生效时间。
+bool test_cache_timing() {
+    const auto prefixes = make_prefix_groups();
+    PrefixCacheIndex index(16);
+    NodeLru lru;
+    PendingCache pending_cache;
+
+    pending_cache.emplace(
+        100.0,
+        std::make_pair(std::string("node-0"), 0));
+
+    const auto apply_cache = [&](const std::string& node_id, int group) {
+        remember_prefix(lru, group, node_id, prefixes, index);
+    };
+
+    release_completed_cache(pending_cache, 99.0, apply_cache);
+    if (!index.query(kModelId, prefixes[0]).empty()) {
+        std::cerr << "Cache became visible before completion\n";
+        return false;
+    }
+
+    release_completed_cache(pending_cache, 100.0, apply_cache);
+    for (const auto& hit : index.query(kModelId, prefixes[0])) {
+        if (hit.instance_id == "node-0" &&
+            hit.hits.device_tokens >= kPrefixTokens) {
+            return true;
+        }
+    }
+
+    std::cerr << "Cache was not visible after completion\n";
+    return false;
 }
 
 SimStats run_simulation(
@@ -164,25 +234,26 @@ SimStats run_simulation(
 
     for (std::size_t i = 0; i < node_ids.size(); ++i) {
         registry.register_node(
-            {node_ids[i], kModelId, "127.0.0.1:" + std::to_string(8000 + i)},
+            {node_ids[i],
+             kModelId,
+             "127.0.0.1:" + std::to_string(8000 + i)},
             start);
     }
 
     PrefixCacheIndex index(16);
     MetricsCollector metrics(64);
+
     SchedulingConfig config;
     config.strategy = strategy;
     config.random_seed = 42;
     config.prefill_ms_per_token = kPrefillMsPerToken;
+
     SchedulingEngine scheduler(config);
     CachePilotRouter router(registry, index, metrics, scheduler);
 
     std::unordered_map<std::string, double> busy_until_ms;
     std::unordered_map<std::string, NodeLru> node_lrus;
-
-    // 完成时间 -> (节点 ID, 前缀组)。
-    // 请求完成前，它产生的前缀不会写入缓存索引。
-    std::multimap<double, std::pair<std::string, int>> pending_cache;
+    PendingCache pending_cache;
 
     for (const auto& id : node_ids) {
         busy_until_ms[id] = 0.0;
@@ -191,22 +262,23 @@ SimStats run_simulation(
 
     std::vector<double> ttfts;
     ttfts.reserve(workload.size());
+
     double total_hit_ratio = 0.0;
     std::size_t ok_count = 0;
     std::size_t slo_violations = 0;
 
     for (const auto& item : workload) {
-        // 先处理在当前请求到达前已经完成的请求。
-        while (!pending_cache.empty() &&
-               pending_cache.begin()->first <= item.arrival_ms) {
-            const auto event = pending_cache.begin();
-            const auto& node_id = event->second.first;
-            const int group = event->second.second;
-
-            remember_prefix(
-                node_lrus.at(node_id), group, node_id, prefixes, index);
-            pending_cache.erase(event);
-        }
+        release_completed_cache(
+            pending_cache,
+            item.arrival_ms,
+            [&](const std::string& node_id, int group) {
+                remember_prefix(
+                    node_lrus.at(node_id),
+                    group,
+                    node_id,
+                    prefixes,
+                    index);
+            });
 
         const auto now = start + std::chrono::milliseconds(
             static_cast<long long>(item.arrival_ms));
@@ -215,9 +287,13 @@ SimStats run_simulation(
             const double wait_ms =
                 std::max(0.0, busy_until_ms[id] - item.arrival_ms);
             const auto queue_depth =
-                static_cast<std::size_t>(std::ceil(wait_ms / 25.0));
-            const double utilization = std::min(1.0, wait_ms / 250.0);
-            metrics.update_node_load(id, queue_depth, utilization, now);
+                static_cast<std::size_t>(
+                    std::ceil(wait_ms / 25.0));
+            const double utilization =
+                std::min(1.0, wait_ms / 250.0);
+
+            metrics.update_node_load(
+                id, queue_depth, utilization, now);
         }
 
         const SchedulingRequest request{
@@ -233,13 +309,15 @@ SimStats run_simulation(
 
         const auto result = router.handle_request(
             request,
-            [&](const NodeInfo& target, const SchedulingRequest& routed) {
+            [&](const NodeInfo& target,
+                const SchedulingRequest& routed) {
                 selected_node = target.instance_id;
 
                 for (const auto& hit :
                      index.query(routed.model_id, routed.tokens)) {
                     if (hit.instance_id == target.instance_id) {
-                        matched_tokens = hit.hits.device_tokens;
+                        matched_tokens =
+                            hit.hits.device_tokens;
                         break;
                     }
                 }
@@ -250,11 +328,13 @@ SimStats run_simulation(
                         : 0;
 
                 const double prefill_ms =
-                    static_cast<double>(uncached) * kPrefillMsPerToken;
+                    static_cast<double>(uncached) *
+                    kPrefillMsPerToken;
 
                 const double queue_wait_ms = std::max(
                     0.0,
-                    busy_until_ms[target.instance_id] - item.arrival_ms);
+                    busy_until_ms[target.instance_id] -
+                        item.arrival_ms);
 
                 const double simulated_ttft_ms =
                     queue_wait_ms + prefill_ms;
@@ -264,7 +344,6 @@ SimStats run_simulation(
                         busy_until_ms[target.instance_id],
                         item.arrival_ms) + prefill_ms;
 
-                // 新前缀在这个节点执行完后，才可能被后续请求复用。
                 if (item.prefix_group >= 0 &&
                     matched_tokens < kPrefixTokens) {
                     pending_cache.emplace(
@@ -274,7 +353,8 @@ SimStats run_simulation(
                             item.prefix_group));
                 }
 
-                return DispatchResult{true, simulated_ttft_ms, ""};
+                return DispatchResult{
+                    true, simulated_ttft_ms, ""};
             },
             now);
 
@@ -291,7 +371,6 @@ SimStats run_simulation(
             static_cast<double>(matched_tokens) /
             static_cast<double>(item.tokens.size());
 
-        // 已有缓存被使用时，更新该节点的 LRU 顺序。
         if (item.prefix_group >= 0 &&
             !selected_node.empty() &&
             matched_tokens >= kPrefixTokens) {
@@ -318,7 +397,8 @@ SimStats run_simulation(
 
     stats.avg_cache_hit_pct = ok_count == 0
         ? 0.0
-        : (total_hit_ratio / static_cast<double>(ok_count)) * 100.0;
+        : (total_hit_ratio /
+           static_cast<double>(ok_count)) * 100.0;
 
     return stats;
 }
@@ -326,8 +406,14 @@ SimStats run_simulation(
 }  // namespace
 
 int main(int argc, char* argv[]) {
+    if (argc == 2 && std::string(argv[1]) == "--self-test") {
+        if (!test_cache_timing()) return 1;
+        std::cout << "Cache timing test passed\n";
+        return 0;
+    }
+
     if (argc > 2) {
-        std::cerr << "Usage: cachepilot_bench [seed]\n";
+        std::cerr << "Usage: cachepilot_bench [seed|--self-test]\n";
         return 1;
     }
 
@@ -351,19 +437,26 @@ int main(int argc, char* argv[]) {
         SchedulingStrategy::CacheSloAdaptive,
     };
 
-    std::cout << "\nCachePilot High-Pressure Simulation Benchmark ("
-              << kRequestCount << " requests, "
-              << kPromptTokens << " tokens, "
-              << kPrefixGroupCount << " prefix groups)\n";
-    std::cout << "Workload seed: " << seed << "\n";
-    std::cout << "SLO TTFT <= " << kSloMs
-              << " ms; arrival interval "
-              << kArrivalIntervalMs
-              << " ms; LRU capacity "
-              << kLruCapacityPerNode
-              << " prefix groups per node.\n";
-    std::cout << "All latency values are discrete-event simulated, "
-                 "not real model measurements.\n\n";
+    std::cout
+        << "\nCachePilot High-Pressure Simulation Benchmark ("
+        << kRequestCount << " requests, "
+        << kPromptTokens << " tokens, "
+        << kPrefixGroupCount << " prefix groups)\n";
+
+    std::cout
+        << "Workload seed: " << seed << "\n";
+
+    std::cout
+        << "SLO TTFT <= " << kSloMs
+        << " ms; arrival interval "
+        << kArrivalIntervalMs
+        << " ms; LRU capacity "
+        << kLruCapacityPerNode
+        << " prefix groups per node.\n";
+
+    std::cout
+        << "All latency values are discrete-event simulated, "
+           "not real model measurements.\n\n";
 
     std::cout << std::left << std::setw(20) << "Strategy"
               << std::right << std::setw(8) << "OK"
@@ -376,21 +469,29 @@ int main(int argc, char* argv[]) {
     std::cout << std::string(88, '-') << "\n";
 
     for (const auto strategy : strategies) {
-        const auto stats = run_simulation(strategy, workload, prefixes);
+        const auto stats =
+            run_simulation(strategy, workload, prefixes);
 
         const double violation_pct = stats.ok == 0
             ? 0.0
             : static_cast<double>(stats.slo_violations) *
                   100.0 / static_cast<double>(stats.ok);
 
-        std::cout << std::left << std::setw(20) << stats.strategy
-                  << std::right << std::setw(8) << stats.ok
+        std::cout << std::left << std::setw(20)
+                  << stats.strategy
+                  << std::right << std::setw(8)
+                  << stats.ok
                   << std::fixed << std::setprecision(2)
-                  << std::setw(12) << stats.avg_ttft_ms
-                  << std::setw(12) << stats.p95_ttft_ms
-                  << std::setw(12) << stats.p99_ttft_ms
-                  << std::setw(11) << violation_pct << "%"
-                  << std::setw(11) << stats.avg_cache_hit_pct << "%\n";
+                  << std::setw(12)
+                  << stats.avg_ttft_ms
+                  << std::setw(12)
+                  << stats.p95_ttft_ms
+                  << std::setw(12)
+                  << stats.p99_ttft_ms
+                  << std::setw(11)
+                  << violation_pct << "%"
+                  << std::setw(11)
+                  << stats.avg_cache_hit_pct << "%\n";
     }
 
     return 0;
