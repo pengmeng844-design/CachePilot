@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <numeric>
+#include <stdexcept>
 #include <vector>
 
 using namespace std::chrono_literals;
@@ -23,9 +24,9 @@ using cachepilot::scheduler::SchedulingRequest;
 namespace {
 
 std::vector<std::int32_t> make_tokens(std::size_t n) {
-    std::vector<std::int32_t> t(n);
-    std::iota(t.begin(), t.end(), 1);
-    return t;
+    std::vector<std::int32_t> tokens(n);
+    std::iota(tokens.begin(), tokens.end(), 1);
+    return tokens;
 }
 
 }  // namespace
@@ -38,15 +39,18 @@ TEST(CachePilotRouterTest, RejectsInvalidRequest) {
     CachePilotRouter router(registry, index, metrics, scheduler);
 
     const auto tokens = make_tokens(16);
-    const SchedulingRequest bad_req{"", "qwen-7b", 16, tokens, 200.0};
-    const auto res = router.handle_request(
-        bad_req, [](const NodeInfo&, const SchedulingRequest&) {
+    const SchedulingRequest request{
+        "", "qwen-7b", 16, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
+        [](const NodeInfo&, const SchedulingRequest&) {
             return DispatchResult{true, 10.0, ""};
         });
 
-    EXPECT_FALSE(res.ok);
-    EXPECT_TRUE(res.fallback_used);
-    EXPECT_EQ(res.fallback_reason, "invalid_request");
+    EXPECT_FALSE(result.ok);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(result.fallback_reason, "invalid_request");
 }
 
 TEST(CachePilotRouterTest, FailsGracefullyWhenNoHealthyNodes) {
@@ -57,22 +61,28 @@ TEST(CachePilotRouterTest, FailsGracefullyWhenNoHealthyNodes) {
     CachePilotRouter router(registry, index, metrics, scheduler);
 
     const auto tokens = make_tokens(16);
-    const SchedulingRequest req{"req-empty", "qwen-7b", 16, tokens, 200.0};
-    const auto res = router.handle_request(
-        req, [](const NodeInfo&, const SchedulingRequest&) {
+    const SchedulingRequest request{
+        "req-empty", "qwen-7b", 16, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
+        [](const NodeInfo&, const SchedulingRequest&) {
             return DispatchResult{true, 10.0, ""};
         });
 
-    EXPECT_FALSE(res.ok);
-    EXPECT_TRUE(res.fallback_used);
-    EXPECT_EQ(res.fallback_reason, "no_healthy_candidates");
+    EXPECT_FALSE(result.ok);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(result.fallback_reason, "no_healthy_candidates");
 }
 
 TEST(CachePilotRouterTest, EndToEndHappyPathUpdatesMetricsAndInflight) {
     const auto t0 = Clock::now();
+
     NodeRegistry registry(5000ms);
-    ASSERT_TRUE(registry.register_node({"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
-    ASSERT_TRUE(registry.register_node({"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
 
     PrefixCacheIndex index(16);
     const auto tokens = make_tokens(32);
@@ -86,24 +96,26 @@ TEST(CachePilotRouterTest, EndToEndHappyPathUpdatesMetricsAndInflight) {
     CachePilotRouter router(registry, index, metrics, scheduler);
 
     std::size_t inflight_during_call = 0;
-    const SchedulingRequest req{"req-ok", "qwen-7b", 32, tokens, 200.0};
-    const auto res = router.handle_request(
-        req,
+    const SchedulingRequest request{
+        "req-ok", "qwen-7b", 32, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
         [&](const NodeInfo& target, const SchedulingRequest&) {
-            const auto snap = metrics.get_metrics(target.instance_id);
-            if (snap.has_value()) {
-                inflight_during_call = snap->inflight_requests;
+            const auto snapshot = metrics.get_metrics(target.instance_id);
+            if (snapshot.has_value()) {
+                inflight_during_call = snapshot->inflight_requests;
             }
             return DispatchResult{true, 42.5, ""};
         },
         t0);
 
-    EXPECT_TRUE(res.ok);
-    EXPECT_EQ(res.final_instance_id, "node-a");
-    EXPECT_EQ(res.attempts, 1U);
-    EXPECT_FALSE(res.fallback_used);
+    EXPECT_TRUE(result.ok);
+    EXPECT_EQ(result.final_instance_id, "node-a");
+    EXPECT_EQ(result.attempts, 1U);
+    EXPECT_FALSE(result.fallback_used);
     EXPECT_EQ(inflight_during_call, 1U);
-    EXPECT_DOUBLE_EQ(res.observed_ttft_ms, 42.5);
+    EXPECT_DOUBLE_EQ(result.observed_ttft_ms, 42.5);
 
     const auto after = metrics.get_metrics("node-a");
     ASSERT_TRUE(after.has_value());
@@ -113,9 +125,12 @@ TEST(CachePilotRouterTest, EndToEndHappyPathUpdatesMetricsAndInflight) {
 
 TEST(CachePilotRouterTest, ReroutesOnPrimaryFailureAndMarksNodeUnhealthy) {
     const auto t0 = Clock::now();
+
     NodeRegistry registry(5000ms);
-    ASSERT_TRUE(registry.register_node({"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
-    ASSERT_TRUE(registry.register_node({"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
 
     PrefixCacheIndex index(16);
     const auto tokens = make_tokens(32);
@@ -125,22 +140,25 @@ TEST(CachePilotRouterTest, ReroutesOnPrimaryFailureAndMarksNodeUnhealthy) {
     SchedulingEngine scheduler;
     CachePilotRouter router(registry, index, metrics, scheduler);
 
-    const SchedulingRequest req{"req-failover", "qwen-7b", 32, tokens, 200.0};
-    const auto res = router.handle_request(
-        req,
+    const SchedulingRequest request{
+        "req-failover", "qwen-7b", 32, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
         [](const NodeInfo& target, const SchedulingRequest&) {
             if (target.instance_id == "node-a") {
-                return DispatchResult{false, 0.0, "connection refused"};
+                return DispatchResult{
+                    false, 0.0, "connection refused"};
             }
             return DispatchResult{true, 65.0, ""};
         },
         t0);
 
-    EXPECT_TRUE(res.ok);
-    EXPECT_EQ(res.final_instance_id, "node-b");
-    EXPECT_EQ(res.attempts, 2U);
-    EXPECT_TRUE(res.fallback_used);
-    EXPECT_EQ(res.decision_trace.size(), 2U);
+    EXPECT_TRUE(result.ok);
+    EXPECT_EQ(result.final_instance_id, "node-b");
+    EXPECT_EQ(result.attempts, 2U);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(result.decision_trace.size(), 2U);
 
     const auto node_a = registry.get_node("node-a");
     ASSERT_TRUE(node_a.has_value());
@@ -149,9 +167,12 @@ TEST(CachePilotRouterTest, ReroutesOnPrimaryFailureAndMarksNodeUnhealthy) {
 
 TEST(CachePilotRouterTest, DegradesGracefullyWhenCacheIndexUnavailable) {
     const auto t0 = Clock::now();
+
     NodeRegistry registry(5000ms);
-    ASSERT_TRUE(registry.register_node({"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
-    ASSERT_TRUE(registry.register_node({"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
 
     PrefixCacheIndex index(16);
     const auto tokens = make_tokens(32);
@@ -162,20 +183,142 @@ TEST(CachePilotRouterTest, DegradesGracefullyWhenCacheIndexUnavailable) {
     metrics.update_node_load("node-b", 0, 0.1, t0);
 
     SchedulingEngine scheduler;
-    RouterConfig cfg;
-    cfg.cache_index_available = false;
-    CachePilotRouter router(registry, index, metrics, scheduler, cfg);
 
-    const SchedulingRequest req{"req-degrade", "qwen-7b", 32, tokens, 500.0};
-    const auto res = router.handle_request(
-        req,
+    RouterConfig config;
+    config.cache_index_available = false;
+
+    CachePilotRouter router(
+        registry, index, metrics, scheduler, config);
+
+    const SchedulingRequest request{
+        "req-degrade", "qwen-7b", 32, tokens, 500.0};
+
+    const auto result = router.handle_request(
+        request,
         [](const NodeInfo&, const SchedulingRequest&) {
             return DispatchResult{true, 30.0, ""};
         },
         t0);
 
-    EXPECT_TRUE(res.ok);
-    EXPECT_TRUE(res.fallback_used);
-    EXPECT_EQ(res.fallback_reason, "cache_index_unavailable");
-    EXPECT_EQ(res.final_instance_id, "node-b");
+    EXPECT_TRUE(result.ok);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(result.fallback_reason, "cache_index_unavailable");
+    EXPECT_EQ(result.final_instance_id, "node-b");
+}
+
+TEST(CachePilotRouterTest, DispatchExceptionDoesNotLeakInflightAndReroutes) {
+    const auto t0 = Clock::now();
+
+    NodeRegistry registry(5000ms);
+    ASSERT_TRUE(registry.register_node(
+        {"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
+
+    PrefixCacheIndex index(16);
+    const auto tokens = make_tokens(32);
+    index.insert("qwen-7b", "node-a", CacheTier::Device, tokens);
+
+    MetricsCollector metrics(16);
+    SchedulingEngine scheduler;
+    CachePilotRouter router(registry, index, metrics, scheduler);
+
+    const SchedulingRequest request{
+        "req-throw", "qwen-7b", 32, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
+        [&](const NodeInfo& node,
+            const SchedulingRequest&) -> DispatchResult {
+            const auto during = metrics.get_metrics(node.instance_id);
+            EXPECT_TRUE(during.has_value());
+            if (during.has_value()) {
+                EXPECT_EQ(during->inflight_requests, 1U);
+            }
+
+            if (node.instance_id == "node-a") {
+                throw std::runtime_error("connection failed");
+            }
+
+            // 在重试 node-b 前，node-a 的在途计数应已经归还。
+            const auto failed_node = metrics.get_metrics("node-a");
+            EXPECT_TRUE(failed_node.has_value());
+            if (failed_node.has_value()) {
+                EXPECT_EQ(failed_node->inflight_requests, 0U);
+            }
+
+            return {true, 40.0, ""};
+        },
+        t0);
+
+    EXPECT_TRUE(result.ok);
+    EXPECT_EQ(result.final_instance_id, "node-b");
+    EXPECT_EQ(result.attempts, 2U);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(
+        result.fallback_reason, "node_dispatch_failed_rerouted");
+    EXPECT_EQ(result.decision_trace.size(), 2U);
+
+    const auto first = metrics.get_metrics("node-a");
+    const auto second = metrics.get_metrics("node-b");
+
+    ASSERT_TRUE(first.has_value());
+    ASSERT_TRUE(second.has_value());
+
+    EXPECT_EQ(first->inflight_requests, 0U);
+    EXPECT_EQ(second->inflight_requests, 0U);
+
+    // 失败的派发不应写入 TTFT 样本。
+    EXPECT_EQ(first->ttft_sample_count, 0U);
+    EXPECT_EQ(second->ttft_sample_count, 1U);
+    EXPECT_DOUBLE_EQ(second->recent_avg_ttft_ms, 40.0);
+
+    const auto node_a = registry.get_node("node-a");
+    ASSERT_TRUE(node_a.has_value());
+    EXPECT_EQ(node_a->status, NodeStatus::Unhealthy);
+}
+
+TEST(CachePilotRouterTest, UnknownExceptionsFailGracefullyWithoutInflightLeaks) {
+    const auto t0 = Clock::now();
+
+    NodeRegistry registry(5000ms);
+    ASSERT_TRUE(registry.register_node(
+        {"node-a", "qwen-7b", "127.0.0.1:8001"}, t0));
+    ASSERT_TRUE(registry.register_node(
+        {"node-b", "qwen-7b", "127.0.0.1:8002"}, t0));
+
+    PrefixCacheIndex index(16);
+    const auto tokens = make_tokens(32);
+
+    MetricsCollector metrics(16);
+    SchedulingEngine scheduler;
+    CachePilotRouter router(registry, index, metrics, scheduler);
+
+    const SchedulingRequest request{
+        "req-unknown-throw", "qwen-7b", 32, tokens, 200.0};
+
+    const auto result = router.handle_request(
+        request,
+        [](const NodeInfo&, const SchedulingRequest&) -> DispatchResult {
+            // 验证 catch (...) 能处理非 std::exception 异常。
+            throw 42;
+        },
+        t0);
+
+    EXPECT_FALSE(result.ok);
+    EXPECT_EQ(result.attempts, 2U);
+    EXPECT_TRUE(result.fallback_used);
+    EXPECT_EQ(result.fallback_reason, "all_attempts_failed");
+    EXPECT_EQ(result.decision_trace.size(), 2U);
+
+    const auto first = metrics.get_metrics("node-a");
+    const auto second = metrics.get_metrics("node-b");
+
+    ASSERT_TRUE(first.has_value());
+    ASSERT_TRUE(second.has_value());
+
+    EXPECT_EQ(first->inflight_requests, 0U);
+    EXPECT_EQ(second->inflight_requests, 0U);
+    EXPECT_EQ(first->ttft_sample_count, 0U);
+    EXPECT_EQ(second->ttft_sample_count, 0U);
 }
