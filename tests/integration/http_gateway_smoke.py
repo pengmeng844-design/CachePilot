@@ -20,7 +20,7 @@ def send(method, path, body=None):
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=2) as response:
+        with urllib.request.urlopen(request, timeout=8) as response:
             return response.status, json.load(response)
     except urllib.error.HTTPError as error:
         return error.code, json.load(error)
@@ -57,7 +57,7 @@ def main():
     process = subprocess.Popen(
         [sys.argv[1]],
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=None,
     )
 
     try:
@@ -107,6 +107,30 @@ def main():
         assert status == 503, (status, body)
         assert body["fallback_reason"] == "no_healthy_candidates"
 
+        valid = {"request_id": "edge", "model_id": "qwen-7b", "tokens": [0]}
+        for tokens, expected in [
+            ([-2147483648, 2147483647], 200), ([0] * 8192, 200),
+            ([0] * 8193, 400), ([-2147483649], 400), ([2147483648], 400),
+            ([18446744073709551615], 400), ([False], 400), ([1.5], 400),
+            ([[0]], 400),
+        ]:
+            status, body = send("POST", "/v1/route", dict(valid, tokens=tokens))
+            assert status == expected, (status, body, len(tokens))
+        for fields in [{"slo_ttft_ms": 0}, {"slo_ttft_ms": -1},
+                       {"request_id": "q" * 257}, {"model_id": "bad\x00id"}]:
+            status, body = send("POST", "/v1/route", dict(valid, **fields))
+            assert status == 400, (fields, status, body)
+        for payload in [b'{"request_id":"x","request_id":"y","model_id":"qwen-7b","tokens":[1]}',
+                        b'{"tokens":[', b'{"tokens":' + b'[' * 256 + b'0' + b']' * 256 + b'}']:
+            req = urllib.request.Request(BASE_URL + "/v1/route", data=payload,
+                                         headers={"Content-Type": "application/json"})
+            try:
+                urllib.request.urlopen(req, timeout=3).close()
+            except urllib.error.HTTPError as error:
+                assert error.code == 400, error.code
+                error.close()
+            else:
+                raise AssertionError("Malformed JSON accepted")
         print("HTTP Gateway smoke test passed")
     finally:
         process.terminate()
@@ -115,6 +139,8 @@ def main():
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
+        if process.returncode != 0:
+            raise RuntimeError(f"Gateway shutdown failed: {process.returncode}")
 
 
 if __name__ == "__main__":

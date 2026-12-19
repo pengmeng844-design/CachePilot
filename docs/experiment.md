@@ -80,10 +80,13 @@
 
 ## 复现方式与限制
 
-修改 `src/main.cpp` 中的到达间隔、`choose_group` 权重和每节点 LRU 容量，使其对应目标场景。编译成功后，对五个种子分别运行：
+前三份原始数值文件保留在 benchmark/results 中。当前支持通过场景名切换参数，不需手工修改源代码。默认 32 ms、等概率、容量 2。16 ms 场景采用上文的偏斜权重。
 
 ```bash
-cmake --build build -j2
-for seed in 2026 2027 2028 2029 2030; do
-    ./build/cachepilot_bench "$seed"
-done
+build/normal/cachepilot_bench 2026 arrival_16ms
+build/normal/cachepilot_bench 2026 arrival_32ms_uniform_capacity2
+build/normal/cachepilot_bench 2026 arrival_32ms_uniform_capacity8
+python3 benchmark/verify.py build/normal/cachepilot_bench --out build/replay
+```
+
+复核按归档显示精度比较 60 行 360 个数值，原始汇总没有每条请求的样本。随机分布实现可能因标准库不同而变化，基线使用 GCC 12 和 libstdc++。偏斜分布 32、24、20 ms 只有文档汇总。详见 REVIEW.md 第四部分。

@@ -1,0 +1,97 @@
+CP: disks
+brw-------    1 0        0         254,   0 Dec 19 11:40 /dev/vda
+brw-------    1 0        0         254,  16 Dec 19 11:40 /dev/vdb
+brw-------    1 0        0         254,  32 Dec 19 11:40 /dev/vdc
+CP: Booted
+uid=0(root) gid=0(root) groups=0(root)
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+cmake version 3.25.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+0.11.4
+3.11.2
+7.88.1
+CP:START
+mixed tier CPU prefix (expected 2): 1
+load stale after TTFT-only update (expected 1): 0
+RR after removing b (expected a): a
+heartbeat regressed (expected 0): 1
+retry after removal (expected c): b
+replacement healthy (expected 1): 0
+Original unit probe: index
+==================
+WARNING: ThreadSanitizer: data race (pid=149)
+  Write of size 8 at 0x7ffe670f93e8 by main thread:
+    #0 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_rehash_aux(unsigned long, std::integral_constant<bool, true>) /usr/include/c++/12/bits/hashtable.h:2564 (checktsan+0x2e9bf)
+    #1 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_rehash(unsigned long, unsigned long const&) /usr/include/c++/12/bits/hashtable.h:2541 (checktsan+0x2d311)
+    #2 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_insert_unique_node(unsigned long, unsigned long, std::__detail::_Hash_node<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, false>*, unsigned long) /usr/include/c++/12/bits/hashtable.h:2155 (checktsan+0x2bdbb)
+    #3 std::__detail::_Map_base<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true>, true>::operator[](unsigned long const&) /usr/include/c++/12/bits/hashtable_policy.h:785 (checktsan+0x2a8ab)
+    #4 std::unordered_map<unsigned long, cachepilot::prefix::PrefixCacheIndex::BlockEntry, std::hash<unsigned long>, std::equal_to<unsigned long>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> > >::operator[](unsigned long const&) /usr/include/c++/12/bits/unordered_map.h:980 (checktsan+0x29b83)
+    #5 cachepilot::prefix::PrefixCacheIndex::insert(std::basic_string_view<char, std::char_traits<char> >, std::basic_string_view<char, std::char_traits<char> >, cachepilot::prefix::CacheTier, std::span<int const, 18446744073709551615ul>) src/prefix/prefix_cache_index.cpp:77 (checktsan+0x242b4)
+    #6 main probe/evidence.cpp:31 (checktsan+0x59a0)
+
+  Previous read of size 8 at 0x7ffe670f93e8 by thread T1:
+    #0 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_begin() const /usr/include/c++/12/bits/hashtable.h:466 (checktsan+0xd780)
+    #1 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::begin() const /usr/include/c++/12/bits/hashtable.h:629 (checktsan+0x2c86c)
+    #2 std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::find(unsigned long const&) const /usr/include/c++/12/bits/hashtable.h:1670 (checktsan+0x2b03a)
+    #3 std::unordered_map<unsigned long, cachepilot::prefix::PrefixCacheIndex::BlockEntry, std::hash<unsigned long>, std::equal_to<unsigned long>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> > >::find(unsigned long const&) const /usr/include/c++/12/bits/unordered_map.h:880 (checktsan+0x2a049)
+    #4 cachepilot::prefix::PrefixCacheIndex::query(std::basic_string_view<char, std::char_traits<char> >, std::span<int const, 18446744073709551615ul>) const src/prefix/prefix_cache_index.cpp:151 (checktsan+0x24e25)
+    #5 operator() probe/evidence.cpp:28 (checktsan+0x4730)
+    #6 __invoke_impl<void, main(int, char**)::<lambda()> > /usr/include/c++/12/bits/invoke.h:61 (checktsan+0x8106)
+    #7 __invoke<main(int, char**)::<lambda()> > /usr/include/c++/12/bits/invoke.h:96 (checktsan+0x7ffc)
+    #8 _M_invoke<0> /usr/include/c++/12/bits/std_thread.h:252 (checktsan+0x7ec6)
+    #9 operator() /usr/include/c++/12/bits/std_thread.h:259 (checktsan+0x7e1a)
+    #10 _M_run /usr/include/c++/12/bits/std_thread.h:210 (checktsan+0x7d8e)
+    #11 <null> <null> (libstdc++.so.6+0xd44a2)
+
+  Location is stack of main thread.
+
+  Location is global '<null>' at 0x000000000000 ([stack]+0x1f3e8)
+
+  Thread T1 (tid=151, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1001 (libtsan.so.2+0x5e686)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xd4578)
+    #2 _S_create<main(int, char**)::<lambda()> > /usr/include/c++/12/thread:240 (checktsan+0x6a91)
+    #3 jthread<main(int, char**)::<lambda()> > /usr/include/c++/12/thread:128 (checktsan+0x67e0)
+    #4 main probe/evidence.cpp:29 (checktsan+0x585c)
+
+SUMMARY: ThreadSanitizer: data race /usr/include/c++/12/bits/hashtable.h:2564 in std::_Hashtable<unsigned long, std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry>, std::allocator<std::pair<unsigned long const, cachepilot::prefix::PrefixCacheIndex::BlockEntry> >, std::__detail::_Select1st, std::equal_to<unsigned long>, std::hash<unsigned long>, std::__detail::_Mod_range_hashing, std::__detail::_Default_ranged_hash, std::__detail::_Prime_rehash_policy, std::__detail::_Hashtable_traits<false, false, true> >::_M_rehash_aux(unsigned long, std::integral_constant<bool, true>)
+==================
+TSAN_EXIT=66
+Original unit probe: router
+==================
+WARNING: ThreadSanitizer: data race (pid=152)
+  Read of size 1 at 0x7ffc32f2f0c8 by thread T1:
+    #0 cachepilot::gateway::CachePilotRouter::handle_request(cachepilot::scheduler::SchedulingRequest const&, std::function<cachepilot::gateway::DispatchResult (cachepilot::registry::NodeInfo const&, cachepilot::scheduler::SchedulingRequest const&)> const&, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long, std::ratio<1l, 1000000000l> > >) src/gateway/cachepilot_router.cpp:73 (checktsan+0x119cb)
+    #1 operator() probe/evidence.cpp:35 (checktsan+0x4990)
+    #2 __invoke_impl<void, main(int, char**)::<lambda()> > /usr/include/c++/12/bits/invoke.h:61 (checktsan+0x8081)
+    #3 __invoke<main(int, char**)::<lambda()> > /usr/include/c++/12/bits/invoke.h:96 (checktsan+0x7f61)
+    #4 _M_invoke<0> /usr/include/c++/12/bits/std_thread.h:252 (checktsan+0x7e70)
+    #5 operator() /usr/include/c++/12/bits/std_thread.h:259 (checktsan+0x7dd4)
+    #6 _M_run /usr/include/c++/12/bits/std_thread.h:210 (checktsan+0x7d44)
+    #7 <null> <null> (libstdc++.so.6+0xd44a2)
+
+  Previous write of size 1 at 0x7ffc32f2f0c8 by main thread:
+    #0 cachepilot::gateway::CachePilotRouter::set_cache_index_available(bool) <null> (checktsan+0x87c4)
+    #1 main probe/evidence.cpp:38 (checktsan+0x5ba6)
+
+  Location is stack of main thread.
+
+  Location is global '<null>' at 0x000000000000 ([stack]+0x1e0c8)
+
+  Thread T1 (tid=154, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1001 (libtsan.so.2+0x5e686)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xd4578)
+    #2 _S_create<main(int, char**)::<lambda()> > /usr/include/c++/12/thread:240 (checktsan+0x6cae)
+    #3 jthread<main(int, char**)::<lambda()> > /usr/include/c++/12/thread:128 (checktsan+0x693a)
+    #4 main probe/evidence.cpp:36 (checktsan+0x5aaa)
+
+SUMMARY: ThreadSanitizer: data race src/gateway/cachepilot_router.cpp:73 in cachepilot::gateway::CachePilotRouter::handle_request(cachepilot::scheduler::SchedulingRequest const&, std::function<cachepilot::gateway::DispatchResult (cachepilot::registry::NodeInfo const&, cachepilot::scheduler::SchedulingRequest const&)> const&, std::chrono::time_point<std::chrono::_V2::steady_clock, std::chrono::duration<long, std::ratio<1l, 1000000000l> > >)
+==================
+TSAN_EXIT=66
+CP:RESULT:0
+[   84.472959] reboot: Power down

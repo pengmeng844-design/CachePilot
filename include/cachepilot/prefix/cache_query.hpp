@@ -2,6 +2,7 @@
 
 #include "cachepilot/prefix/prefix_cache_index.hpp"
 
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
@@ -19,9 +20,10 @@ class CacheQuery {
 public:
     virtual ~CacheQuery() = default;
 
-    virtual CacheQueryResult query(
-        std::string_view model_id,
-        std::span<const std::int32_t> tokens) const = 0;
+    // Concurrent callers borrow both arguments until query returns.
+    // Implementations must not retain these views or call back with them later.
+    virtual CacheQueryResult query(std::string_view model_id,
+                                   std::span<const std::int32_t> tokens) const = 0;
 };
 
 }  // namespace cachepilot::prefix

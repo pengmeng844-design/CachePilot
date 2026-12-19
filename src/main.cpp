@@ -1,6 +1,8 @@
 #include "cachepilot/gateway/cachepilot_router.hpp"
 
 #include <algorithm>
+#include <charconv>
+#include <string_view>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -37,8 +39,11 @@ constexpr std::size_t kPrefixGroupCount = 8;
 constexpr std::size_t kPrefixTokens = 1792;
 constexpr std::size_t kTailTokens = 256;
 constexpr std::size_t kPromptTokens = kPrefixTokens + kTailTokens;
-constexpr std::size_t kLruCapacityPerNode = 2;
-constexpr double kArrivalIntervalMs = 32.0;
+struct Scenario {
+    std::size_t capacity = 2;
+    double arrival = 32.0;
+    bool skewed = false;
+};
 constexpr double kSloMs = 180.0;
 constexpr double kPrefillMsPerToken = 0.08;
 constexpr char kModelId[] = "qwen-7b";
@@ -105,12 +110,12 @@ std::vector<std::vector<std::int32_t>> make_prefix_groups() {
 
 std::vector<WorkloadItem> build_workload(
     const std::vector<std::vector<std::int32_t>>& prefixes,
-    std::uint64_t seed) {
+    std::uint64_t seed, const Scenario& scenario) {
     std::mt19937_64 rng(seed);
 
-    // 当前实验使用 8 组等概率前缀。
-    std::discrete_distribution<int> choose_group(
-        {1, 1, 1, 1, 1, 1, 1, 1});
+    auto choose_group = scenario.skewed
+        ? std::discrete_distribution<int>{35, 20, 13, 10, 8, 6, 5, 3}
+        : std::discrete_distribution<int>{1, 1, 1, 1, 1, 1, 1, 1};
     std::uniform_real_distribution<double> hot_or_cold(0.0, 1.0);
 
     std::vector<WorkloadItem> workload;
@@ -119,7 +124,7 @@ std::vector<WorkloadItem> build_workload(
     for (std::size_t i = 0; i < kRequestCount; ++i) {
         WorkloadItem item;
         item.request_id = "req-" + std::to_string(i);
-        item.arrival_ms = static_cast<double>(i) * kArrivalIntervalMs;
+        item.arrival_ms = static_cast<double>(i) * scenario.arrival;
 
         if (hot_or_cold(rng) < 0.80) {
             item.prefix_group = choose_group(rng);
@@ -163,13 +168,13 @@ void remember_prefix(
     int group,
     const std::string& node_id,
     const std::vector<std::vector<std::int32_t>>& prefixes,
-    PrefixCacheIndex& index) {
+    PrefixCacheIndex& index, const Scenario& scenario = {}) {
     if (lru.positions.contains(group)) {
         touch_lru(lru, group);
         return;
     }
 
-    if (lru.most_recent_first.size() >= kLruCapacityPerNode) {
+    if (lru.most_recent_first.size() >= scenario.capacity) {
         const int evicted_group = lru.most_recent_first.back();
         index.evict(
             kModelId,
@@ -225,7 +230,7 @@ bool test_cache_timing() {
 SimStats run_simulation(
     SchedulingStrategy strategy,
     const std::vector<WorkloadItem>& workload,
-    const std::vector<std::vector<std::int32_t>>& prefixes) {
+    const std::vector<std::vector<std::int32_t>>& prefixes, const Scenario& scenario) {
     const auto start = Clock::now();
     NodeRegistry registry(60000ms);
     const std::vector<std::string> node_ids = {
@@ -277,7 +282,7 @@ SimStats run_simulation(
                     group,
                     node_id,
                     prefixes,
-                    index);
+                    index, scenario);
             });
 
         const auto now = start + std::chrono::milliseconds(
@@ -412,23 +417,34 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    if (argc > 2) {
-        std::cerr << "Usage: cachepilot_bench [seed|--self-test]\n";
+    if (argc > 3) {
+        std::cerr << "Usage: cachepilot_bench [seed [scenario]|--self-test]\n";
         return 1;
     }
 
     std::uint64_t seed = 2026;
-    if (argc == 2) {
-        try {
-            seed = std::stoull(argv[1]);
-        } catch (const std::exception&) {
+    if (argc >= 2) {
+        const std::string_view raw(argv[1]);
+        const auto end = raw.data() + raw.size();
+        const auto parsed = std::from_chars(raw.data(), end, seed);
+        if (parsed.ec != std::errc{} || parsed.ptr != end) {
             std::cerr << "Invalid seed: " << argv[1] << "\n";
             return 1;
         }
     }
 
     const auto prefixes = make_prefix_groups();
-    const auto workload = build_workload(prefixes, seed);
+    Scenario scenario;
+    if (argc == 3) {
+        const std::string_view name(argv[2]);
+        if (name == "arrival_16ms") scenario = {2, 16.0, true};
+        else if (name == "arrival_32ms_uniform_capacity8") scenario.capacity = 8;
+        else if (name != "arrival_32ms_uniform_capacity2") {
+            std::cerr << "Unknown scenario\n";
+            return 1;
+        }
+    }
+    const auto workload = build_workload(prefixes, seed, scenario);
 
     const std::vector<SchedulingStrategy> strategies = {
         SchedulingStrategy::Random,
@@ -441,7 +457,7 @@ int main(int argc, char* argv[]) {
         << "\nCachePilot High-Pressure Simulation Benchmark ("
         << kRequestCount << " requests, "
         << kPromptTokens << " tokens, "
-        << kPrefixGroupCount << " prefix groups)\n";
+        << kPrefixGroupCount << (scenario.skewed ? " skewed" : "") << " prefix groups)\n";
 
     std::cout
         << "Workload seed: " << seed << "\n";
@@ -449,9 +465,9 @@ int main(int argc, char* argv[]) {
     std::cout
         << "SLO TTFT <= " << kSloMs
         << " ms; arrival interval "
-        << kArrivalIntervalMs
+        << scenario.arrival
         << " ms; LRU capacity "
-        << kLruCapacityPerNode
+        << scenario.capacity
         << " prefix groups per node.\n";
 
     std::cout
@@ -470,7 +486,7 @@ int main(int argc, char* argv[]) {
 
     for (const auto strategy : strategies) {
         const auto stats =
-            run_simulation(strategy, workload, prefixes);
+            run_simulation(strategy, workload, prefixes, scenario);
 
         const double violation_pct = stats.ok == 0
             ? 0.0

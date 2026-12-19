@@ -3,3 +3,8 @@ build/
 *.o
 *.a
 *.out
+__pycache__/
+*.pyc
+
+*.zip
+build*/

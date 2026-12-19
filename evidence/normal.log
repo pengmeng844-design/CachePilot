@@ -1,0 +1,377 @@
+CP: disks
+brw-------    1 0        0         254,   0 Dec 19 12:14 /dev/vda
+brw-------    1 0        0         254,  16 Dec 19 12:14 /dev/vdb
+brw-------    1 0        0         254,  32 Dec 19 12:14 /dev/vdc
+CP: Booted
+uid=0(root) gid=0(root) groups=0(root)
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+cmake version 3.25.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+0.11.4
+3.11.2
+7.88.1
+CP:START
++ dir=build/check
++ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1
++ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1
++ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ export TSAN_OPTIONS=halt_on_error=1:exitcode=66
++ TSAN_OPTIONS=halt_on_error=1:exitcode=66
++ cmake -S . -B build/check -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCACHEPILOT_SANITIZER=none
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/CachePilot/build/check
++ cmake --build build/check -j2
+
+[0/18] Building CXX object CMakeFiles/cachepilot_prefix.dir/src/prefix/prefix_cache_index.cpp.o
+[0/18] Building CXX object CMakeFiles/cachepilot_scheduler.dir/src/scheduler/scheduling_engine.cpp.o
+[1/18] Building CXX object CMakeFiles/cachepilot_scheduler.dir/src/scheduler/scheduling_engine.cpp.o
+[1/18] Building CXX object CMakeFiles/cachepilot_gateway.dir/src/gateway/cachepilot_router.cpp.o
+[2/18] Building CXX object CMakeFiles/cachepilot_prefix.dir/src/prefix/prefix_cache_index.cpp.o
+[2/18] Linking CXX static library libcachepilot_prefix.a
+[3/18] Linking CXX static library libcachepilot_prefix.a
+[3/18] Linking CXX static library libcachepilot_scheduler.a
+[4/18] Linking CXX static library libcachepilot_scheduler.a
+[4/18] Building CXX object CMakeFiles/cachepilot_bench.dir/src/main.cpp.o
+[5/18] Building CXX object CMakeFiles/cachepilot_gateway.dir/src/gateway/cachepilot_router.cpp.o
+[5/18] Linking CXX static library libcachepilot_gateway.a
+[6/18] Linking CXX static library libcachepilot_gateway.a
+[6/18] Building CXX object CMakeFiles/cachepilot_conductor.dir/src/conductor/conductor_cache_query.cpp.o
+[7/18] Building CXX object CMakeFiles/cachepilot_conductor.dir/src/conductor/conductor_cache_query.cpp.o
+[7/18] Linking CXX static library libcachepilot_conductor.a
+[8/18] Linking CXX static library libcachepilot_conductor.a
+[8/18] Linking CXX executable cachepilot_http
+[9/18] Linking CXX executable cachepilot_http
+[9/18] Linking CXX executable prefix_cache_index_test
+[10/18] Linking CXX executable prefix_cache_index_test
+[10/18] Linking CXX executable scheduling_engine_test
+[11/18] Linking CXX executable scheduling_engine_test
+[11/18] Linking CXX executable cachepilot_router_test
+[12/18] Linking CXX executable cachepilot_router_test
+[12/18] Building CXX object CMakeFiles/stress_concurrency_test.dir/tests/unit/stress_concurrency_test.cpp.o
+[13/18] Building CXX object CMakeFiles/cachepilot_bench.dir/src/main.cpp.o
+[13/18] Linking CXX executable cachepilot_bench
+[14/18] Linking CXX executable cachepilot_bench
+[14/18] Building CXX object CMakeFiles/boundary_test.dir/tests/unit/boundary_test.cpp.o
+[15/18] Building CXX object CMakeFiles/stress_concurrency_test.dir/tests/unit/stress_concurrency_test.cpp.o
+[15/18] Linking CXX executable stress_concurrency_test
+[16/18] Building CXX object CMakeFiles/boundary_test.dir/tests/unit/boundary_test.cpp.o
+[16/18] Linking CXX executable boundary_test
+[17/18] Linking CXX executable stress_concurrency_test
+[18/18] Linking CXX executable boundary_test
++ ctest --test-dir build/check --output-on-failure -j1
+Internal ctest changing into directory: /work/CachePilot/build/check
+Test project /work/CachePilot/build/check
+      Start  1: PrefixCacheIndexTest.ZeroBlockSizeThrows
+ 1/58 Test  #1: PrefixCacheIndexTest.ZeroBlockSizeThrows ........................................   Passed    0.04 sec
+      Start  2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock
+ 2/58 Test  #2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock .............................   Passed    0.04 sec
+      Start  3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch
+ 3/58 Test  #3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch .................................   Passed    0.02 sec
+      Start  4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount
+ 4/58 Test  #4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount ......................   Passed    0.02 sec
+      Start  5: PrefixCacheIndexTest.DifferentModelsAreIsolated
+ 5/58 Test  #5: PrefixCacheIndexTest.DifferentModelsAreIsolated .................................   Passed    0.02 sec
+      Start  6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState
+ 6/58 Test  #6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState ..........................   Passed    0.03 sec
+      Start  7: NodeRegistryTest.ZeroOrNegativeTtlThrows
+ 7/58 Test  #7: NodeRegistryTest.ZeroOrNegativeTtlThrows ........................................   Passed    0.03 sec
+      Start  8: NodeRegistryTest.RejectsEmptyRequiredFields
+ 8/58 Test  #8: NodeRegistryTest.RejectsEmptyRequiredFields .....................................   Passed    0.03 sec
+      Start  9: NodeRegistryTest.FiltersHealthyCandidatesByModel
+ 9/58 Test  #9: NodeRegistryTest.FiltersHealthyCandidatesByModel ................................   Passed    0.03 sec
+      Start 10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery
+10/58 Test #10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery ...............................   Passed    0.03 sec
+      Start 11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat
+11/58 Test #11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat ................   Passed    0.02 sec
+      Start 12: NodeRegistryTest.UnregisterRemovesNode
+12/58 Test #12: NodeRegistryTest.UnregisterRemovesNode ..........................................   Passed    0.02 sec
+      Start 13: MetricsCollectorTest.ZeroWindowSizeThrows
+13/58 Test #13: MetricsCollectorTest.ZeroWindowSizeThrows .......................................   Passed    0.03 sec
+      Start 14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization
+14/58 Test #14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization ............................   Passed    0.03 sec
+      Start 15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow
+15/58 Test #15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow .....................   Passed    0.02 sec
+      Start 16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95
+16/58 Test #16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95 .............................   Passed    0.03 sec
+      Start 17: MetricsCollectorTest.StalenessDetectionWorks
+17/58 Test #17: MetricsCollectorTest.StalenessDetectionWorks ....................................   Passed    0.02 sec
+      Start 18: MetricsCollectorTest.RemoveInstanceCleansUp
+18/58 Test #18: MetricsCollectorTest.RemoveInstanceCleansUp .....................................   Passed    0.02 sec
+      Start 19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates
+19/58 Test #19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates ............................   Passed    0.03 sec
+      Start 20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates
+20/58 Test #20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates ..........................   Passed    0.03 sec
+      Start 21: SchedulingEngineTest.LeastLoadedPicksLowestPending
+21/58 Test #21: SchedulingEngineTest.LeastLoadedPicksLowestPending ..............................   Passed    0.03 sec
+      Start 22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle
+22/58 Test #22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle ..................   Passed    0.04 sec
+      Start 23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo
+23/58 Test #23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo ........   Passed    0.02 sec
+      Start 24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk
+24/58 Test #24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk .................   Passed    0.02 sec
+      Start 25: CachePilotRouterTest.RejectsInvalidRequest
+25/58 Test #25: CachePilotRouterTest.RejectsInvalidRequest ......................................   Passed    0.03 sec
+      Start 26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes
+26/58 Test #26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes ..........................   Passed    0.03 sec
+      Start 27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight
+27/58 Test #27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight .................   Passed    0.06 sec
+      Start 28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy
+28/58 Test #28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy ..............   Passed    0.03 sec
+      Start 29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable
+29/58 Test #29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable ................   Passed    0.03 sec
+      Start 30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes
+30/58 Test #30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes ............   Passed    0.03 sec
+      Start 31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks
+31/58 Test #31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks ........   Passed    0.03 sec
+      Start 32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure
+32/58 Test #32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure ...............   Passed    0.03 sec
+      Start 33: StressPrefix.ConcurrentReadersWritersObserveOnlyCompletePaths
+33/58 Test #33: StressPrefix.ConcurrentReadersWritersObserveOnlyCompletePaths ...................   Passed    0.82 sec
+      Start 34: StressPrefix.WritersShareAnInstanceWithoutLosingTierBits
+34/58 Test #34: StressPrefix.WritersShareAnInstanceWithoutLosingTierBits ........................   Passed    0.27 sec
+      Start 35: StressPrefix.EveryHashCollidesAndBranchLookupRemainsLogarithmic
+35/58 Test #35: StressPrefix.EveryHashCollidesAndBranchLookupRemainsLogarithmic .................   Passed    0.57 sec
+      Start 36: StressPrefix.MillionTokensLinearWorkEarlyExitAndIterativeDestruction
+36/58 Test #36: StressPrefix.MillionTokensLinearWorkEarlyExitAndIterativeDestruction ............   Passed    3.28 sec
+      Start 37: StressRouting.OfflineDuringLookupReselectsWithoutSpendingDispatchRetry
+37/58 Test #37: StressRouting.OfflineDuringLookupReselectsWithoutSpendingDispatchRetry ..........   Passed    0.05 sec
+      Start 38: StressRouting.ExpirationDuringLookupAndHeartbeatRecoveryUseLiveTime
+38/58 Test #38: StressRouting.ExpirationDuringLookupAndHeartbeatRecoveryUseLiveTime .............   Passed    0.03 sec
+      Start 39: StressRouting.ReplacementSurvivesOldFailureAndRetryFindsNewNode
+39/58 Test #39: StressRouting.ReplacementSurvivesOldFailureAndRetryFindsNewNode .................   Passed    0.03 sec
+      Start 40: StressRouting.ConcurrentRoundRobinHasExactTotals
+40/58 Test #40: StressRouting.ConcurrentRoundRobinHasExactTotals ................................   Passed    0.07 sec
+      Start 41: StressRouting.StrategyAndAvailabilityChangesDoNotLeakInflight
+41/58 Test #41: StressRouting.StrategyAndAvailabilityChangesDoNotLeakInflight ...................   Passed    0.16 sec
+      Start 42: StressMetrics.InflightPlateauAndConcurrentLoadSnapshotsAreConsistent
+42/58 Test #42: StressMetrics.InflightPlateauAndConcurrentLoadSnapshotsAreConsistent ............   Passed    0.14 sec
+      Start 43: StressMetrics.DetachedLeaseCannotDecrementOrRecordIntoRecreatedInstance
+43/58 Test #43: StressMetrics.DetachedLeaseCannotDecrementOrRecordIntoRecreatedInstance .........   Passed    0.02 sec
+      Start 44: PrefixBoundary.MixedTiersCanResumeFasterStorageWithoutBridgingAGap
+44/58 Test #44: PrefixBoundary.MixedTiersCanResumeFasterStorageWithoutBridgingAGap ..............   Passed    0.04 sec
+      Start 45: PrefixBoundary.InvalidTierEmptyAndPartialBlocks
+45/58 Test #45: PrefixBoundary.InvalidTierEmptyAndPartialBlocks .................................   Passed    0.02 sec
+      Start 46: PrefixBoundary.CapacityFailureRollsBackMasksHoldersAndNewBranches
+46/58 Test #46: PrefixBoundary.CapacityFailureRollsBackMasksHoldersAndNewBranches ...............   Passed    0.03 sec
+      Start 47: PrefixBoundary.DeterministicDifferentialAgainstExactPhysicalBlocks
+47/58 Test #47: PrefixBoundary.DeterministicDifferentialAgainstExactPhysicalBlocks ..............   Passed    0.94 sec
+      Start 48: RegistryBoundary.ExactTtlOutOfOrderAndExtremeTimePoints
+48/58 Test #48: RegistryBoundary.ExactTtlOutOfOrderAndExtremeTimePoints .........................   Passed    0.03 sec
+      Start 49: MetricsBoundary.LoadAgeIsIndependentAndEpochIsValid
+49/58 Test #49: MetricsBoundary.LoadAgeIsIndependentAndEpochIsValid .............................   Passed    0.03 sec
+      Start 50: MetricsBoundary.ExactNearestRankFiniteSamplesAndExtremeMeans
+50/58 Test #50: MetricsBoundary.ExactNearestRankFiniteSamplesAndExtremeMeans ....................   Passed    0.03 sec
+      Start 51: SchedulerBoundary.RejectsMalformedHitsAndFallsBackOnProviderExceptions
+51/58 Test #51: SchedulerBoundary.RejectsMalformedHitsAndFallsBackOnProviderExceptions ..........   Passed    0.03 sec
+      Start 52: SchedulerBoundary.PendingAdditionSaturatesAndIneligibleNodesAreIgnored
+52/58 Test #52: SchedulerBoundary.PendingAdditionSaturatesAndIneligibleNodesAreIgnored ..........   Passed    0.03 sec
+      Start 53: SchedulerBoundary.FreshLoadPreferredToMissingOrStalePeer
+53/58 Test #53: SchedulerBoundary.FreshLoadPreferredToMissingOrStalePeer ........................   Passed    0.02 sec
+      Start 54: RouterBoundary.MaxRetriesNeverWrapsAndQueryRunsOnceAcrossDispatchFailures
+54/58 Test #54: RouterBoundary.MaxRetriesNeverWrapsAndQueryRunsOnceAcrossDispatchFailures .......   Passed    0.03 sec
+      Start 55: RouterBoundary.NonretryableFailureAndInvalidMeasurementDoNotDuplicateDispatch
+55/58 Test #55: RouterBoundary.NonretryableFailureAndInvalidMeasurementDoNotDuplicateDispatch ...   Passed    0.03 sec
+      Start 56: pending_cache_timing
+56/58 Test #56: pending_cache_timing ............................................................   Passed    0.06 sec
+      Start 57: http_gateway_smoke
+57/58 Test #57: http_gateway_smoke ..............................................................   Passed    4.04 sec
+      Start 58: conductor_gateway_smoke
+58/58 Test #58: conductor_gateway_smoke .........................................................   Passed    6.30 sec
+
+100% tests passed, 0 tests failed out of 58
+
+Total Test time (real) =  19.02 sec
++ set +x
+All 60 rows and 360 numeric fields match at the recorded precision.
+CASE=arrival_16ms
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 skewed prefix groups)
+Workload seed: 2026
+SLO TTFT <= 180 ms; arrival interval 16 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     4355.99     8820.48     9750.40      99.20%      21.88%
+round_robin              500     4297.28     8161.28     8529.92      99.20%      21.88%
+least_loaded             500     4037.07     7516.16     7685.76      99.20%      23.45%
+cache_slo_adaptive       500     2147.52     4119.68     4236.80      99.20%      40.60%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 skewed prefix groups)
+Workload seed: 2027
+SLO TTFT <= 180 ms; arrival interval 16 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     3882.04     8019.84     8876.16      99.20%      24.32%
+round_robin              500     4030.34     7544.32     8604.16      99.20%      22.75%
+least_loaded             500     4383.72     8283.52     8703.36      99.20%      18.38%
+cache_slo_adaptive       500     2092.62     3795.20     3913.60      99.20%      42.35%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 skewed prefix groups)
+Workload seed: 2028
+SLO TTFT <= 180 ms; arrival interval 16 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     4109.13     8979.20     9592.32      99.20%      22.93%
+round_robin              500     3913.07     7313.92     7756.80      99.20%      23.28%
+least_loaded             500     3698.57     6904.32     7287.68      99.20%      25.37%
+cache_slo_adaptive       500     1465.64     2458.24     2588.80      99.20%      48.48%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 skewed prefix groups)
+Workload seed: 2029
+SLO TTFT <= 180 ms; arrival interval 16 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     4265.96     8979.20     9421.44      99.20%      23.28%
+round_robin              500     4004.82     7357.44     8161.28      99.20%      25.55%
+least_loaded             500     3938.43     6852.48     7155.84      99.20%      25.90%
+cache_slo_adaptive       500     2018.40     3552.00     3828.48      99.20%      42.35%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 skewed prefix groups)
+Workload seed: 2030
+SLO TTFT <= 180 ms; arrival interval 16 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     4030.56     7954.56     8600.96      99.20%      22.57%
+round_robin              500     3938.59     7569.92     9077.76      99.20%      22.75%
+least_loaded             500     4118.34     7714.56     8097.92      99.20%      21.52%
+cache_slo_adaptive       500      950.44     1656.96     1832.96      99.20%      52.68%
+CASE=arrival_32ms_uniform_capacity2
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2026
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1494.10     3513.60     3779.84      93.80%      13.83%
+round_robin              500      849.39     1597.44     1991.68      98.60%      15.05%
+least_loaded             500      719.35     1420.80     1514.24      98.80%      15.05%
+cache_slo_adaptive       500       94.31      163.84      199.68       2.80%      51.98%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2027
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1210.90     3228.16     3618.56      90.00%      18.38%
+round_robin              500      876.05     1704.96     1848.32      97.40%      15.40%
+least_loaded             500      694.40     1013.76     1053.44      99.20%      17.85%
+cache_slo_adaptive       500       95.35      167.68      199.68       4.20%      53.02%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2028
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1291.75     3088.64     3435.52      92.40%      14.70%
+round_robin              500      640.94     1454.08     1597.44      90.60%      17.15%
+least_loaded             500      909.71     1635.84     1730.56      98.20%      14.00%
+cache_slo_adaptive       500       89.55      163.84      199.68       1.80%      54.07%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2029
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1063.32     3028.48     3320.32      89.60%      19.78%
+round_robin              500      762.37     1454.08     1633.28      97.00%      16.62%
+least_loaded             500      801.26     1283.84     1350.40      98.20%      15.93%
+cache_slo_adaptive       500       93.20      171.52      211.20       5.00%      52.68%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2030
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 2 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500     1175.09     2717.44     2928.64      93.00%      15.05%
+round_robin              500      702.87     1418.24     1812.48      94.40%      16.62%
+least_loaded             500      731.71     1272.32     1344.00      98.60%      16.28%
+cache_slo_adaptive       500       98.05      199.68      271.36       7.00%      51.80%
+CASE=arrival_32ms_uniform_capacity8
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2026
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 8 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500      137.11      460.80      581.12      24.40%      61.25%
+round_robin              500       86.28      271.36      343.04      13.40%      61.42%
+least_loaded             500       68.02      199.68      239.36       6.00%      61.60%
+cache_slo_adaptive       500       62.25      163.84      188.16       1.20%      65.28%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2027
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 8 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500      140.16      446.72      582.40      24.00%      60.20%
+round_robin              500       91.44      307.20      414.72      14.40%      61.25%
+least_loaded             500       78.10      271.36      378.88       8.40%      60.90%
+cache_slo_adaptive       500       63.46      163.84      199.68       2.20%      64.05%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2028
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 8 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500      112.86      344.32      459.52      20.80%      62.12%
+round_robin              500       80.76      235.52      307.20      12.40%      62.65%
+least_loaded             500       63.04      163.84      235.52       3.80%      63.52%
+cache_slo_adaptive       500       60.95      163.84      199.68       1.20%      66.50%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2029
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 8 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500      129.20      385.28      495.36      23.00%      61.25%
+round_robin              500       80.48      199.68      307.20      10.60%      61.95%
+least_loaded             500       69.86      199.68      275.20       7.60%      61.78%
+cache_slo_adaptive       500       65.92      163.84      211.20       3.20%      64.75%
+
+CachePilot High-Pressure Simulation Benchmark (500 requests, 2048 tokens, 8 prefix groups)
+Workload seed: 2030
+SLO TTFT <= 180 ms; arrival interval 32 ms; LRU capacity 8 prefix groups per node.
+All latency values are discrete-event simulated, not real model measurements.
+
+Strategy                  OK     Avg(ms)     P95(ms)     P99(ms)   SLO Viol%        Hit%
+----------------------------------------------------------------------------------------
+random                   500      117.84      363.52      519.68      21.40%      62.82%
+round_robin              500       82.84      235.52      343.04      13.20%      62.82%
+least_loaded             500       75.81      271.36      350.72      10.00%      62.48%
+cache_slo_adaptive       500       64.17      163.84      259.84       3.40%      65.80%
+CP:RESULT:0
+[  214.601126] reboot: Power down

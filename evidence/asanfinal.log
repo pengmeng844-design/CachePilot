@@ -1,0 +1,169 @@
+CP: disks
+brw-------    1 0        0         254,   0 Dec 19 12:18 /dev/vda
+brw-------    1 0        0         254,  16 Dec 19 12:18 /dev/vdb
+brw-------    1 0        0         254,  32 Dec 19 12:18 /dev/vdc
+CP: Booted
+uid=0(root) gid=0(root) groups=0(root)
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+cmake version 3.25.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+0.11.4
+3.11.2
+7.88.1
+CP:START
++ dir=build/address-undefined
++ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1
++ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:abort_on_error=1
++ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
++ export TSAN_OPTIONS=halt_on_error=1:exitcode=66
++ TSAN_OPTIONS=halt_on_error=1:exitcode=66
++ cmake -S . -B build/address-undefined -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCACHEPILOT_SANITIZER=address-undefined
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/CachePilot/build/address-undefined
++ cmake --build build/address-undefined -j2
+
+[0/2] Building CXX object CMakeFiles/stress_concurrency_test.dir/tests/unit/stress_concurrency_test.cpp.o
+[1/2] Building CXX object CMakeFiles/stress_concurrency_test.dir/tests/unit/stress_concurrency_test.cpp.o
+[1/2] Linking CXX executable stress_concurrency_test
+[2/2] Linking CXX executable stress_concurrency_test
++ ctest --test-dir build/address-undefined --output-on-failure -j1
+Internal ctest changing into directory: /work/CachePilot/build/address-undefined
+Test project /work/CachePilot/build/address-undefined
+      Start  1: PrefixCacheIndexTest.ZeroBlockSizeThrows
+ 1/58 Test  #1: PrefixCacheIndexTest.ZeroBlockSizeThrows ........................................   Passed    0.13 sec
+      Start  2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock
+ 2/58 Test  #2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock .............................   Passed    0.16 sec
+      Start  3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch
+ 3/58 Test  #3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch .................................   Passed    0.11 sec
+      Start  4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount
+ 4/58 Test  #4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount ......................   Passed    0.11 sec
+      Start  5: PrefixCacheIndexTest.DifferentModelsAreIsolated
+ 5/58 Test  #5: PrefixCacheIndexTest.DifferentModelsAreIsolated .................................   Passed    0.11 sec
+      Start  6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState
+ 6/58 Test  #6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState ..........................   Passed    0.12 sec
+      Start  7: NodeRegistryTest.ZeroOrNegativeTtlThrows
+ 7/58 Test  #7: NodeRegistryTest.ZeroOrNegativeTtlThrows ........................................   Passed    0.11 sec
+      Start  8: NodeRegistryTest.RejectsEmptyRequiredFields
+ 8/58 Test  #8: NodeRegistryTest.RejectsEmptyRequiredFields .....................................   Passed    0.09 sec
+      Start  9: NodeRegistryTest.FiltersHealthyCandidatesByModel
+ 9/58 Test  #9: NodeRegistryTest.FiltersHealthyCandidatesByModel ................................   Passed    0.09 sec
+      Start 10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery
+10/58 Test #10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery ...............................   Passed    0.09 sec
+      Start 11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat
+11/58 Test #11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat ................   Passed    0.08 sec
+      Start 12: NodeRegistryTest.UnregisterRemovesNode
+12/58 Test #12: NodeRegistryTest.UnregisterRemovesNode ..........................................   Passed    0.08 sec
+      Start 13: MetricsCollectorTest.ZeroWindowSizeThrows
+13/58 Test #13: MetricsCollectorTest.ZeroWindowSizeThrows .......................................   Passed    0.08 sec
+      Start 14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization
+14/58 Test #14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization ............................   Passed    0.09 sec
+      Start 15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow
+15/58 Test #15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow .....................   Passed    0.08 sec
+      Start 16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95
+16/58 Test #16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95 .............................   Passed    0.09 sec
+      Start 17: MetricsCollectorTest.StalenessDetectionWorks
+17/58 Test #17: MetricsCollectorTest.StalenessDetectionWorks ....................................   Passed    0.08 sec
+      Start 18: MetricsCollectorTest.RemoveInstanceCleansUp
+18/58 Test #18: MetricsCollectorTest.RemoveInstanceCleansUp .....................................   Passed    0.08 sec
+      Start 19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates
+19/58 Test #19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates ............................   Passed    0.13 sec
+      Start 20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates
+20/58 Test #20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates ..........................   Passed    0.10 sec
+      Start 21: SchedulingEngineTest.LeastLoadedPicksLowestPending
+21/58 Test #21: SchedulingEngineTest.LeastLoadedPicksLowestPending ..............................   Passed    0.12 sec
+      Start 22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle
+22/58 Test #22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle ..................   Passed    0.15 sec
+      Start 23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo
+23/58 Test #23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo ........   Passed    0.11 sec
+      Start 24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk
+24/58 Test #24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk .................   Passed    0.12 sec
+      Start 25: CachePilotRouterTest.RejectsInvalidRequest
+25/58 Test #25: CachePilotRouterTest.RejectsInvalidRequest ......................................   Passed    0.12 sec
+      Start 26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes
+26/58 Test #26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes ..........................   Passed    0.11 sec
+      Start 27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight
+27/58 Test #27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight .................   Passed    0.22 sec
+      Start 28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy
+28/58 Test #28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy ..............   Passed    0.12 sec
+      Start 29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable
+29/58 Test #29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable ................   Passed    0.12 sec
+      Start 30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes
+30/58 Test #30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes ............   Passed    0.11 sec
+      Start 31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks
+31/58 Test #31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks ........   Passed    0.11 sec
+      Start 32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure
+32/58 Test #32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure ...............   Passed    0.12 sec
+      Start 33: StressPrefix.ConcurrentReadersWritersObserveOnlyCompletePaths
+33/58 Test #33: StressPrefix.ConcurrentReadersWritersObserveOnlyCompletePaths ...................   Passed    1.58 sec
+      Start 34: StressPrefix.WritersShareAnInstanceWithoutLosingTierBits
+34/58 Test #34: StressPrefix.WritersShareAnInstanceWithoutLosingTierBits ........................   Passed    0.97 sec
+      Start 35: StressPrefix.EveryHashCollidesAndBranchLookupRemainsLogarithmic
+35/58 Test #35: StressPrefix.EveryHashCollidesAndBranchLookupRemainsLogarithmic .................   Passed    1.29 sec
+      Start 36: StressPrefix.MillionTokensLinearWorkEarlyExitAndIterativeDestruction
+36/58 Test #36: StressPrefix.MillionTokensLinearWorkEarlyExitAndIterativeDestruction ............   Passed    5.74 sec
+      Start 37: StressRouting.OfflineDuringLookupReselectsWithoutSpendingDispatchRetry
+37/58 Test #37: StressRouting.OfflineDuringLookupReselectsWithoutSpendingDispatchRetry ..........   Passed    0.20 sec
+      Start 38: StressRouting.ExpirationDuringLookupAndHeartbeatRecoveryUseLiveTime
+38/58 Test #38: StressRouting.ExpirationDuringLookupAndHeartbeatRecoveryUseLiveTime .............   Passed    0.13 sec
+      Start 39: StressRouting.ReplacementSurvivesOldFailureAndRetryFindsNewNode
+39/58 Test #39: StressRouting.ReplacementSurvivesOldFailureAndRetryFindsNewNode .................   Passed    0.12 sec
+      Start 40: StressRouting.ConcurrentRoundRobinHasExactTotals
+40/58 Test #40: StressRouting.ConcurrentRoundRobinHasExactTotals ................................   Passed    0.19 sec
+      Start 41: StressRouting.StrategyAndAvailabilityChangesDoNotLeakInflight
+41/58 Test #41: StressRouting.StrategyAndAvailabilityChangesDoNotLeakInflight ...................   Passed    0.41 sec
+      Start 42: StressMetrics.InflightPlateauAndConcurrentLoadSnapshotsAreConsistent
+42/58 Test #42: StressMetrics.InflightPlateauAndConcurrentLoadSnapshotsAreConsistent ............   Passed    0.36 sec
+      Start 43: StressMetrics.DetachedLeaseCannotDecrementOrRecordIntoRecreatedInstance
+43/58 Test #43: StressMetrics.DetachedLeaseCannotDecrementOrRecordIntoRecreatedInstance .........   Passed    0.15 sec
+      Start 44: PrefixBoundary.MixedTiersCanResumeFasterStorageWithoutBridgingAGap
+44/58 Test #44: PrefixBoundary.MixedTiersCanResumeFasterStorageWithoutBridgingAGap ..............   Passed    0.20 sec
+      Start 45: PrefixBoundary.InvalidTierEmptyAndPartialBlocks
+45/58 Test #45: PrefixBoundary.InvalidTierEmptyAndPartialBlocks .................................   Passed    0.12 sec
+      Start 46: PrefixBoundary.CapacityFailureRollsBackMasksHoldersAndNewBranches
+46/58 Test #46: PrefixBoundary.CapacityFailureRollsBackMasksHoldersAndNewBranches ...............   Passed    0.11 sec
+      Start 47: PrefixBoundary.DeterministicDifferentialAgainstExactPhysicalBlocks
+47/58 Test #47: PrefixBoundary.DeterministicDifferentialAgainstExactPhysicalBlocks ..............   Passed    2.01 sec
+      Start 48: RegistryBoundary.ExactTtlOutOfOrderAndExtremeTimePoints
+48/58 Test #48: RegistryBoundary.ExactTtlOutOfOrderAndExtremeTimePoints .........................   Passed    0.16 sec
+      Start 49: MetricsBoundary.LoadAgeIsIndependentAndEpochIsValid
+49/58 Test #49: MetricsBoundary.LoadAgeIsIndependentAndEpochIsValid .............................   Passed    0.16 sec
+      Start 50: MetricsBoundary.ExactNearestRankFiniteSamplesAndExtremeMeans
+50/58 Test #50: MetricsBoundary.ExactNearestRankFiniteSamplesAndExtremeMeans ....................   Passed    0.15 sec
+      Start 51: SchedulerBoundary.RejectsMalformedHitsAndFallsBackOnProviderExceptions
+51/58 Test #51: SchedulerBoundary.RejectsMalformedHitsAndFallsBackOnProviderExceptions ..........   Passed    0.18 sec
+      Start 52: SchedulerBoundary.PendingAdditionSaturatesAndIneligibleNodesAreIgnored
+52/58 Test #52: SchedulerBoundary.PendingAdditionSaturatesAndIneligibleNodesAreIgnored ..........   Passed    0.14 sec
+      Start 53: SchedulerBoundary.FreshLoadPreferredToMissingOrStalePeer
+53/58 Test #53: SchedulerBoundary.FreshLoadPreferredToMissingOrStalePeer ........................   Passed    0.13 sec
+      Start 54: RouterBoundary.MaxRetriesNeverWrapsAndQueryRunsOnceAcrossDispatchFailures
+54/58 Test #54: RouterBoundary.MaxRetriesNeverWrapsAndQueryRunsOnceAcrossDispatchFailures .......   Passed    0.14 sec
+      Start 55: RouterBoundary.NonretryableFailureAndInvalidMeasurementDoNotDuplicateDispatch
+55/58 Test #55: RouterBoundary.NonretryableFailureAndInvalidMeasurementDoNotDuplicateDispatch ...   Passed    0.14 sec
+      Start 56: pending_cache_timing
+56/58 Test #56: pending_cache_timing ............................................................   Passed    0.22 sec
+      Start 57: http_gateway_smoke
+57/58 Test #57: http_gateway_smoke ..............................................................   Passed    4.22 sec
+      Start 58: conductor_gateway_smoke
+58/58 Test #58: conductor_gateway_smoke .........................................................   Passed    6.31 sec
+
+100% tests passed, 0 tests failed out of 58
+
+Total Test time (real) =  30.98 sec
++ g++ -std=c++20 -O0 -g1 -pthread -fsanitize=thread -fno-omit-frame-pointer -Iinclude /work/orig/probe/evidence.cpp -Lbuild/thread -lcachepilot_gateway -lcachepilot_scheduler -lcachepilot_prefix -lcachepilot_metrics -lcachepilot_registry -o /work/tsancheck
++ for x in index router
++ /work/tsancheck index
++ echo 'PASS repaired index'
+PASS repaired index
++ for x in index router
++ /work/tsancheck router
++ echo 'PASS repaired router'
+PASS repaired router
+CP:RESULT:0
+[  124.359872] reboot: Power down

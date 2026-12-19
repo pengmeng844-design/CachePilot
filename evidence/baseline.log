@@ -1,0 +1,202 @@
+CP: disks
+brw-------    1 0        0         254,   0 Dec 19 11:37 /dev/vda
+brw-------    1 0        0         254,  16 Dec 19 11:37 /dev/vdb
+brw-------    1 0        0         254,  32 Dec 19 11:37 /dev/vdc
+CP: Formatting blank virtual disk
+Filesystem label=
+OS type: Linux
+Block size=4096 (log=2)
+Fragment size=4096 (log=2)
+196608 inodes, 786432 blocks
+39321 blocks (5%) reserved for the super user
+First data block=0
+Maximum filesystem blocks=4194304
+24 block groups
+32768 blocks per group, 32768 fragments per group
+8192 inodes per group
+Superblock backups stored on blocks:
+	32768, 98304, 163840, 229376, 294912
+CP: Extracting toolchain
+CP: Booted
+uid=0(root) gid=0(root) groups=0(root)
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+Copyright (C) 2022 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+cmake version 3.25.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+0.11.4
+3.11.2
+7.88.1
+CP:START
++ id
+uid=1000(tester) gid=1000(tester) groups=1000(tester)
++ uname -a
+Linux testvm 6.1.0-50-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.176-1 (2026-07-02) x86_64 GNU/Linux
++ cat /proc/meminfo
++ head -3
+MemTotal:        1397708 kB
+MemFree:          894292 kB
+MemAvailable:    1219544 kB
++ cmake --version
+cmake version 3.25.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
++ ninja --version
+1.11.1
++ python3 --version
+Python 3.11.2
++ pkg-config --modversion cpp-httplib gtest libcurl
+0.11.4
+1.12.1
+7.88.1
++ mkdir -p orig
++ tar xzf source.tgz -C orig
++ cd orig
++ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug '-DCMAKE_CXX_FLAGS_DEBUG=-O0 -g0'
+-- The CXX compiler identification is GNU 12.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found GTest: /usr/lib/x86_64-linux-gnu/cmake/GTest/GTestConfig.cmake (found version "1.12.1")  
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1") 
+-- Checking for module 'cpp-httplib'
+--   Found cpp-httplib, version 0.11.4
+-- Found nlohmann_json: /usr/share/cmake/nlohmann_json/nlohmann_jsonConfig.cmake (found version "3.11.2") 
+-- Found Python3: /usr/bin/python3 (found version "3.11.2") found components: Interpreter 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /work/orig/build
++ cmake --build build -j2
+
+[0/24] Building CXX object CMakeFiles/cachepilot_prefix.dir/src/prefix/prefix_cache_index.cpp.o
+[0/24] Building CXX object CMakeFiles/cachepilot_registry.dir/src/registry/node_registry.cpp.o
+[1/24] Building CXX object CMakeFiles/cachepilot_prefix.dir/src/prefix/prefix_cache_index.cpp.o
+[1/24] Linking CXX static library libcachepilot_prefix.a
+[2/24] Linking CXX static library libcachepilot_prefix.a
+[2/24] Building CXX object CMakeFiles/cachepilot_metrics.dir/src/metrics/metrics_collector.cpp.o
+[3/24] Building CXX object CMakeFiles/cachepilot_registry.dir/src/registry/node_registry.cpp.o
+[3/24] Linking CXX static library libcachepilot_registry.a
+[4/24] Linking CXX static library libcachepilot_registry.a
+[4/24] Building CXX object CMakeFiles/cachepilot_scheduler.dir/src/scheduler/scheduling_engine.cpp.o
+[5/24] Building CXX object CMakeFiles/cachepilot_metrics.dir/src/metrics/metrics_collector.cpp.o
+[5/24] Linking CXX static library libcachepilot_metrics.a
+[6/24] Linking CXX static library libcachepilot_metrics.a
+[6/24] Building CXX object CMakeFiles/cachepilot_gateway.dir/src/gateway/cachepilot_router.cpp.o
+[7/24] Building CXX object CMakeFiles/cachepilot_scheduler.dir/src/scheduler/scheduling_engine.cpp.o
+[7/24] Linking CXX static library libcachepilot_scheduler.a
+[8/24] Linking CXX static library libcachepilot_scheduler.a
+[8/24] Building CXX object CMakeFiles/prefix_cache_index_test.dir/tests/unit/prefix_cache_index_test.cpp.o
+[9/24] Building CXX object CMakeFiles/cachepilot_gateway.dir/src/gateway/cachepilot_router.cpp.o
+[9/24] Linking CXX static library libcachepilot_gateway.a
+[10/24] Linking CXX static library libcachepilot_gateway.a
+[10/24] Building CXX object CMakeFiles/node_registry_test.dir/tests/unit/node_registry_test.cpp.o
+[11/24] Building CXX object CMakeFiles/prefix_cache_index_test.dir/tests/unit/prefix_cache_index_test.cpp.o
+[11/24] Linking CXX executable prefix_cache_index_test
+[12/24] Linking CXX executable prefix_cache_index_test
+[12/24] Building CXX object CMakeFiles/metrics_collector_test.dir/tests/unit/metrics_collector_test.cpp.o
+[13/24] Building CXX object CMakeFiles/node_registry_test.dir/tests/unit/node_registry_test.cpp.o
+[13/24] Linking CXX executable node_registry_test
+[14/24] Linking CXX executable node_registry_test
+[14/24] Building CXX object CMakeFiles/scheduling_engine_test.dir/tests/unit/scheduling_engine_test.cpp.o
+[15/24] Building CXX object CMakeFiles/metrics_collector_test.dir/tests/unit/metrics_collector_test.cpp.o
+[15/24] Linking CXX executable metrics_collector_test
+[16/24] Linking CXX executable metrics_collector_test
+[16/24] Building CXX object CMakeFiles/cachepilot_router_test.dir/tests/integration/cachepilot_router_test.cpp.o
+[17/24] Building CXX object CMakeFiles/scheduling_engine_test.dir/tests/unit/scheduling_engine_test.cpp.o
+[17/24] Linking CXX executable scheduling_engine_test
+[18/24] Linking CXX executable scheduling_engine_test
+[18/24] Building CXX object CMakeFiles/cachepilot_bench.dir/src/main.cpp.o
+[19/24] Building CXX object CMakeFiles/cachepilot_router_test.dir/tests/integration/cachepilot_router_test.cpp.o
+[19/24] Linking CXX executable cachepilot_router_test
+[20/24] Linking CXX executable cachepilot_router_test
+[20/24] Building CXX object CMakeFiles/cachepilot_http.dir/src/http_gateway.cpp.o
+[21/24] Building CXX object CMakeFiles/cachepilot_bench.dir/src/main.cpp.o
+[21/24] Linking CXX executable cachepilot_bench
+[22/24] Linking CXX executable cachepilot_bench
+[23/24] Building CXX object CMakeFiles/cachepilot_http.dir/src/http_gateway.cpp.o
+[23/24] Linking CXX executable cachepilot_http
+[24/24] Linking CXX executable cachepilot_http
++ ctest --test-dir build -j1 --output-on-failure
+Internal ctest changing into directory: /work/orig/build
+Test project /work/orig/build
+      Start  1: PrefixCacheIndexTest.ZeroBlockSizeThrows
+ 1/35 Test  #1: PrefixCacheIndexTest.ZeroBlockSizeThrows ...................................   Passed    0.02 sec
+      Start  2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock
+ 2/35 Test  #2: PrefixCacheIndexTest.IgnoresIncompleteTrailingBlock ........................   Passed    0.02 sec
+      Start  3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch
+ 3/35 Test  #3: PrefixCacheIndexTest.PrefixStopsAtFirstMismatch ............................   Passed    0.02 sec
+      Start  4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount
+ 4/35 Test  #4: PrefixCacheIndexTest.TierCoverageSemanticsNeverDoubleCount .................   Passed    0.01 sec
+      Start  5: PrefixCacheIndexTest.DifferentModelsAreIsolated
+ 5/35 Test  #5: PrefixCacheIndexTest.DifferentModelsAreIsolated ............................   Passed    0.01 sec
+      Start  6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState
+ 6/35 Test  #6: PrefixCacheIndexTest.EvictAndClearInstanceCleanUpState .....................   Passed    0.01 sec
+      Start  7: NodeRegistryTest.ZeroOrNegativeTtlThrows
+ 7/35 Test  #7: NodeRegistryTest.ZeroOrNegativeTtlThrows ...................................   Passed    0.02 sec
+      Start  8: NodeRegistryTest.RejectsEmptyRequiredFields
+ 8/35 Test  #8: NodeRegistryTest.RejectsEmptyRequiredFields ................................   Passed    0.01 sec
+      Start  9: NodeRegistryTest.FiltersHealthyCandidatesByModel
+ 9/35 Test  #9: NodeRegistryTest.FiltersHealthyCandidatesByModel ...........................   Passed    0.02 sec
+      Start 10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery
+10/35 Test #10: NodeRegistryTest.HeartbeatTimeoutSweepAndRecovery ..........................   Passed    0.01 sec
+      Start 11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat
+11/35 Test #11: NodeRegistryTest.DrainingNodeExcludedAndStaysDrainingOnHeartbeat ...........   Passed    0.01 sec
+      Start 12: NodeRegistryTest.UnregisterRemovesNode
+12/35 Test #12: NodeRegistryTest.UnregisterRemovesNode .....................................   Passed    0.01 sec
+      Start 13: MetricsCollectorTest.ZeroWindowSizeThrows
+13/35 Test #13: MetricsCollectorTest.ZeroWindowSizeThrows ..................................   Passed    0.02 sec
+      Start 14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization
+14/35 Test #14: MetricsCollectorTest.UpdatesLoadAndClampsUtilization .......................   Passed    0.02 sec
+      Start 15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow
+15/35 Test #15: MetricsCollectorTest.TracksInflightRequestsWithoutUnderflow ................   Passed    0.01 sec
+      Start 16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95
+16/35 Test #16: MetricsCollectorTest.SlidingWindowComputesAvgAndP95 ........................   Passed    0.01 sec
+      Start 17: MetricsCollectorTest.StalenessDetectionWorks
+17/35 Test #17: MetricsCollectorTest.StalenessDetectionWorks ...............................   Passed    0.01 sec
+      Start 18: MetricsCollectorTest.RemoveInstanceCleansUp
+18/35 Test #18: MetricsCollectorTest.RemoveInstanceCleansUp ................................   Passed    0.01 sec
+      Start 19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates
+19/35 Test #19: SchedulingEngineTest.ReturnsFallbackWhenNoCandidates .......................   Passed    0.02 sec
+      Start 20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates
+20/35 Test #20: SchedulingEngineTest.RoundRobinCyclesThroughCandidates .....................   Passed    0.01 sec
+      Start 21: SchedulingEngineTest.LeastLoadedPicksLowestPending
+21/35 Test #21: SchedulingEngineTest.LeastLoadedPicksLowestPending .........................   Passed    0.02 sec
+      Start 22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle
+22/35 Test #22: SchedulingEngineTest.CacheSloAdaptivePrefersCachedNodeWhenIdle .............   Passed    0.02 sec
+      Start 23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo
+23/35 Test #23: SchedulingEngineTest.CacheSloAdaptiveAvoidsHotOverloadedNodeToProtectSlo ...   Passed    0.01 sec
+      Start 24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk
+24/35 Test #24: SchedulingEngineTest.TierCostAwarenessPrefersDeviceOverSlowDisk ............   Passed    0.02 sec
+      Start 25: CachePilotRouterTest.RejectsInvalidRequest
+25/35 Test #25: CachePilotRouterTest.RejectsInvalidRequest .................................   Passed    0.02 sec
+      Start 26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes
+26/35 Test #26: CachePilotRouterTest.FailsGracefullyWhenNoHealthyNodes .....................   Passed    0.02 sec
+      Start 27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight
+27/35 Test #27: CachePilotRouterTest.EndToEndHappyPathUpdatesMetricsAndInflight ............   Passed    0.03 sec
+      Start 28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy
+28/35 Test #28: CachePilotRouterTest.ReroutesOnPrimaryFailureAndMarksNodeUnhealthy .........   Passed    0.02 sec
+      Start 29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable
+29/35 Test #29: CachePilotRouterTest.DegradesGracefullyWhenCacheIndexUnavailable ...........   Passed    0.02 sec
+      Start 30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes
+30/35 Test #30: CachePilotRouterTest.DispatchExceptionDoesNotLeakInflightAndReroutes .......   Passed    0.02 sec
+      Start 31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks
+31/35 Test #31: CachePilotRouterTest.UnknownExceptionsFailGracefullyWithoutInflightLeaks ...   Passed    0.02 sec
+      Start 32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure
+32/35 Test #32: CachePilotRouterTest.UsesInjectedCacheQueryAndReportsQueryFailure ..........   Passed    0.02 sec
+      Start 33: pending_cache_timing
+33/35 Test #33: pending_cache_timing .......................................................   Passed    0.03 sec
+      Start 34: http_gateway_smoke
+34/35 Test #34: http_gateway_smoke .........................................................   Passed    1.96 sec
+      Start 35: conductor_gateway_smoke
+35/35 Test #35: conductor_gateway_smoke ....................................................   Passed    4.74 sec
+
+100% tests passed, 0 tests failed out of 35
+
+Total Test time (real) =   7.42 sec
+CP:RESULT:0
+[  143.233171] reboot: Power down

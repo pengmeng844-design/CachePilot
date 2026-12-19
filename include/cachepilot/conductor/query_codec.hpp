@@ -3,25 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <string>
 #include <string_view>
 #include <vector>
 
-#include <nlohmann/json.hpp>
-
 namespace cachepilot::conductor {
 
-inline std::vector<std::uint8_t> encode_query(
-    std::string_view model_id,
-    std::span<const std::int32_t> tokens,
-    std::size_t block_size) {
-    nlohmann::json request = {
-        {"model", std::string(model_id)},
-        {"block_size", block_size},
-        {"token_ids", std::vector<std::int32_t>(tokens.begin(), tokens.end())}
-    };
-
-    return nlohmann::json::to_msgpack(request);
-}
+// Encodes the default tenant, base model and no cache salt. token_ids is
+// encoded as a signed int32-compatible MessagePack array.
+std::vector<std::uint8_t> encode_query(std::string_view model_id,
+                                       std::span<const std::int32_t> tokens,
+                                       std::size_t block_size);
 
 }  // namespace cachepilot::conductor

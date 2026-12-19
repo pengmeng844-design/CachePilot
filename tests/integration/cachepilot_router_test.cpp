@@ -322,3 +322,77 @@ TEST(CachePilotRouterTest, UnknownExceptionsFailGracefullyWithoutInflightLeaks) 
     EXPECT_EQ(first->ttft_sample_count, 0U);
     EXPECT_EQ(second->ttft_sample_count, 0U);
 }
+namespace {
+
+class FixedCacheQuery final : public cachepilot::prefix::CacheQuery {
+public:
+    cachepilot::prefix::CacheQueryResult response;
+
+    cachepilot::prefix::CacheQueryResult query(
+        std::string_view,
+        std::span<const std::int32_t>) const override {
+        return response;
+    }
+};
+
+}  // namespace
+
+TEST(CachePilotRouterTest, UsesInjectedCacheQueryAndReportsQueryFailure) {
+    const auto now = Clock::now();
+
+    NodeRegistry registry(5000ms);
+    ASSERT_TRUE(registry.register_node(
+        {"cached", "qwen-7b", "127.0.0.1:8001"}, now));
+    ASSERT_TRUE(registry.register_node(
+        {"idle", "qwen-7b", "127.0.0.1:8002"}, now));
+    ASSERT_TRUE(registry.register_node(
+        {"unhealthy", "qwen-7b", "127.0.0.1:8003"}, now));
+    registry.set_status("unhealthy", NodeStatus::Unhealthy);
+
+    PrefixCacheIndex index(16);
+    MetricsCollector metrics(16);
+    metrics.update_node_load("cached", 0, 0.01, now);
+    metrics.update_node_load("idle", 0, 0.0, now);
+    metrics.update_node_load("unhealthy", 0, 0.0, now);
+
+    cachepilot::prefix::TierHitCounts counts;
+    counts.device_tokens = 32;
+    counts.cpu_local_tokens = 32;
+    counts.cpu_share_tokens = 32;
+    counts.disk_tokens = 32;
+    counts.total_matched_tokens = 32;
+
+    FixedCacheQuery query;
+    RouterConfig config;
+    config.cache_query = &query;
+    SchedulingEngine scheduler;
+    CachePilotRouter router(registry, index, metrics, scheduler, config);
+
+    const auto tokens = make_tokens(32);
+    const SchedulingRequest request{
+        "req-conductor", "qwen-7b", tokens.size(), tokens, 500.0};
+
+    const auto dispatch = [](const NodeInfo&, const SchedulingRequest&) {
+        return DispatchResult{true, 30.0, ""};
+    };
+
+    query.response = {true, {{"cached", counts}, {"unhealthy", counts}}, {}};
+    const auto hit = router.handle_request(request, dispatch, now);
+    ASSERT_TRUE(hit.ok);
+    EXPECT_EQ(hit.final_instance_id, "cached");
+    EXPECT_FALSE(hit.fallback_used);
+
+    query.response = {true, {}, {}};
+    const auto empty = router.handle_request(request, dispatch, now);
+    ASSERT_TRUE(empty.ok);
+    EXPECT_EQ(empty.final_instance_id, "idle");
+    EXPECT_FALSE(empty.fallback_used);
+    EXPECT_TRUE(empty.fallback_reason.empty());
+
+    query.response = {false, {}, "http_request_failed"};
+    const auto failed = router.handle_request(request, dispatch, now);
+    ASSERT_TRUE(failed.ok);
+    EXPECT_EQ(failed.final_instance_id, "idle");
+    EXPECT_TRUE(failed.fallback_used);
+    EXPECT_EQ(failed.fallback_reason, "cache_query_failed");
+}

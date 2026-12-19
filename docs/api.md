@@ -1,23 +1,26 @@
-# CachePilot HTTP Gateway API
+# CachePilot 本地模拟网关
 
-当前服务监听 `127.0.0.1:8080`，使用模拟节点和模拟派发。路由成功不代表真实推理服务已执行请求。
+默认监听 127.0.0.1:8080。使用 CACHEPILOT_HTTP_PORT 指定端口，0 表示动态分配。/health 仅反映模拟网关存活，返回 HTTP 200 和 {"status":"ok","mode":"simulated"}。该网关不会把问题发送给真实推理实例。开启 Conductor 后会把模型和 token 发送给回环地址上的索引服务。
 
-## 健康检查
+## POST /v1/route
 
-请求为 `GET /health`。成功时返回 HTTP 200，响应包含 `status: ok` 和 `mode: simulated`。
+请求使用 application/json 和 Content-Length，正文上限 128 KiB，不接受压缩或分块传输。仅接受下列四个字段，拒绝重复字段。request_id、model_id 为非空 UTF-8 文本，最多 256 字节，不含 C0 控制字符或 DEL。tokens 为 1 到 8192 个 int32。slo_ttft_ms 可省略，默认 500，须为有限正数。
 
-## 请求路由
+```bash
+curl --noproxy '*' -sS http://127.0.0.1:8080/health
+curl --noproxy '*' -sS http://127.0.0.1:8080/v1/route \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"request_id":"demo-1","model_id":"qwen-7b","tokens":[1000,1001,1002],"slo_ttft_ms":180}'
+```
 
-请求为 `POST /v1/route`，请求头为 `Content-Type: application/json`。
+200 包含 ok、request_id、selected_instance_id、selected_endpoint、attempts、fallback_used、fallback_reason 和 simulated_dispatch。Conductor 失败时如仍可选节点，返回 200 并标记 cache_query_failed。无可用节点返回 503。格式或字段错误为 400，缺少长度为 411，正文过大为 413，不支持的类型或编码为 415，路由内部异常为 500。
 
-请求体需要提供 `request_id`、`model_id` 和 `tokens`。例如，request_id 为 `demo-1`，model_id 为 `qwen-7b`，tokens 为 `[1000, 1001, 1002]`，slo_ttft_ms 为 `180`。
+## 可选 Conductor
 
-`request_id` 和 `model_id` 必须是非空字符串。`tokens` 必须包含 1 到 8192 个整数。`slo_ttft_ms` 可以省略，默认是 500 ms；提供时必须是正数。
+```bash
+CACHEPILOT_USE_CONDUCTOR=1 CACHEPILOT_CONDUCTOR_PORT=13333 \
+  CACHEPILOT_CONDUCTOR_BLOCK_SIZE=16 CACHEPILOT_CONDUCTOR_TIMEOUT_MS=300 \
+  build/normal/cachepilot_http
+```
 
-成功时返回 HTTP 200，包含选中的节点、节点地址、尝试次数、是否降级，以及 `simulated_dispatch: true`。
-
-无效 JSON 或无效字段返回 HTTP 400。没有可用候选节点时返回 HTTP 503，并提供 `fallback_reason`。
-
-## 已验证的请求
-
-已手动验证健康检查、成功路由、空 tokens 返回 400、未知模型返回 503。HTTP 接口尚未加入自动化测试。
+仅用于默认租户、基础模型、无 salt。模拟节点是 node-0 至 node-3，模型为 qwen-7b。Conductor 返回的实例 ID 须匹配候选。自动化测试见 tests/integration 下的两个 Python 文件。
